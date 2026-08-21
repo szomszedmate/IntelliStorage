@@ -1,0 +1,58 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Szakdoga.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+        x:Class="Szakdoga.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="Szakdoga - Intelligent Storage Manager"
+        Width="1000" Height="600">
+
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto">
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right"
+                    Content="Start Analysis"
+                    Margin="8,0,0,0"
+                    Command="{Binding AnalyzeCommand}" />
+            <Button DockPanel.Dock="Right"
+                    Content="Select Folder..."
+                    Command="{Binding BrowseFolderCommand}" />
+            <TextBox Text="{Binding SelectedFolderPath}"
+                     IsReadOnly="True"
+                     PlaceholderText="Select a folder..." />
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+            <ProgressBar DockPanel.Dock="Right"
+                         Width="120"
+                         IsIndeterminate="{Binding IsBusy}"
+                         IsVisible="{Binding IsBusy}" />
+            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <DataGrid Grid.Row="2"
+                  ItemsSource="{Binding Results}"
+                  IsReadOnly="True"
+                  AutoGenerateColumns="False"
+                  CanUserSortColumns="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="File" Binding="{Binding Path}" Width="3*" />
+                <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="*" />
+                <DataGridTextColumn Header="Last Accessed" Binding="{Binding LastAccessDisplay}" Width="*" />
+                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" />
+                <DataGridTextColumn Header="Recommendation" Binding="{Binding Action}" Width="*" />
+                <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="2*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <DockPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock Text="{Binding TotalFilesScanned, StringFormat='Files analyzed: {0}'}" Margin="0,0,16,0" />
+            <TextBlock Text="{Binding TotalScannedSizeDisplay, StringFormat='Total size: {0}'}" />
+        </DockPanel>
+
+    </Grid>
+
+</Window>

@@ -1,0 +1,95 @@
+using Szakdoga.Core.Models;
+
+namespace Szakdoga.Core.Scanning;
+
+public sealed class FileSystemScanner
+{
+    private const int ProgressReportInterval = 200;
+
+    public Task<IReadOnlyList<FileEntry>> ScanAsync(
+        string rootPath,
+        IProgress<ScanProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Directory.Exists(rootPath))
+            throw new DirectoryNotFoundException($"The specified folder was not found: {rootPath}");
+
+        return Task.Run(() => Scan(rootPath, progress, cancellationToken), cancellationToken);
+    }
+
+    private static IReadOnlyList<FileEntry> Scan(
+        string rootPath,
+        IProgress<ScanProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var results = new List<FileEntry>();
+        var directories = new Stack<string>();
+        directories.Push(rootPath);
+        var filesScanned = 0;
+
+        while (directories.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var currentDirectory = directories.Pop();
+
+            IEnumerable<string> subDirectories;
+            IEnumerable<string> files;
+            try
+            {
+                subDirectories = Directory.EnumerateDirectories(currentDirectory);
+                files = Directory.EnumerateFiles(currentDirectory);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                continue;
+            }
+            catch (IOException)
+            {
+                continue;
+            }
+
+            foreach (var subDirectory in subDirectories)
+                directories.Push(subDirectory);
+
+            foreach (var filePath in files)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                FileEntry? entry = TryCreateFileEntry(filePath);
+                if (entry is null)
+                    continue;
+
+                results.Add(entry);
+                filesScanned++;
+
+                if (progress is not null && filesScanned % ProgressReportInterval == 0)
+                    progress.Report(new ScanProgress(filesScanned, currentDirectory));
+            }
+        }
+
+        progress?.Report(new ScanProgress(filesScanned, rootPath));
+        return results;
+    }
+
+    private static FileEntry? TryCreateFileEntry(string filePath)
+    {
+        try
+        {
+            var info = new FileInfo(filePath);
+            return new FileEntry(
+                info.FullName,
+                info.Length,
+                info.LastAccessTimeUtc,
+                info.LastWriteTimeUtc,
+                info.Extension);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+}
