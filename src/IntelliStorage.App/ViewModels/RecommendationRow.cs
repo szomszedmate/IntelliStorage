@@ -1,3 +1,5 @@
+using IntelliStorage.Core.Models;
+
 namespace IntelliStorage.App.ViewModels;
 
 public sealed record RecommendationRow(
@@ -6,5 +8,5 @@ public sealed record RecommendationRow(
     string SizeDisplay,
     string LastAccessDisplay,
     string Category,
-    string Action,
+    RecommendationAction Action,
     string Reason);

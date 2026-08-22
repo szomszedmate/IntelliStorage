@@ -1,10 +1,14 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using Avalonia.Controls.Primitives;
+using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IntelliStorage.App.Services;
 using IntelliStorage.Core.Analysis;
 using IntelliStorage.Core.Duplicates;
 using IntelliStorage.Core.Formatting;
+using IntelliStorage.Core.Models;
 using IntelliStorage.Core.Recommendations;
 using IntelliStorage.Core.Scanning;
 
@@ -35,6 +39,17 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private int _totalFilesScanned;
 
+    [ObservableProperty]
+    private RecommendationAction? _selectedAction;
+
+    [ObservableProperty]
+    private bool _showDeleteConfirmation;
+
+    [ObservableProperty]
+    private IEnumerable<RecommendationRow> _selectedRows;
+
+    public ObservableCollection<RecommendationAction> Actions { get; } = new(Enum.GetValues<RecommendationAction>());
+
     public ObservableCollection<RecommendationRow> Results { get; } = new();
 
     public MainViewModel(IFolderPickerService folderPicker)
@@ -58,6 +73,41 @@ public partial class MainViewModel : ViewModelBase
         var folder = await _folderPicker.PickFolderAsync();
         if (folder is not null)
             SelectedFolderPath = folder;
+    }
+
+    [RelayCommand]
+    private void OpenContainingFolder(RecommendationRow row)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"/select,\"{row.Path}\"",
+                UseShellExecute = true,
+            });
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Could not open folder: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void MarkSelected()
+    {
+        SelectedRows = Results.Where(r => r.Action == SelectedAction).ToList();
+    }
+
+    [RelayCommand]
+    private void DeleteSelected()
+    {
+        foreach (var row in SelectedRows)
+        {
+            //TODO actually delete the files
+        }
+
+        ShowDeleteConfirmation = true;
     }
 
     private bool CanAnalyze() => !IsBusy && !string.IsNullOrWhiteSpace(SelectedFolderPath);
@@ -95,7 +145,7 @@ public partial class MainViewModel : ViewModelBase
                     ByteSizeFormatter.Format(recommendation.File.Entry.SizeBytes),
                     recommendation.File.Entry.LastAccessTimeUtc.ToLocalTime().ToString("yyyy.MM.dd"),
                     recommendation.File.Categories.ToString(),
-                    recommendation.Action.ToString(),
+                    recommendation.Action,
                     recommendation.Reason));
             }
 

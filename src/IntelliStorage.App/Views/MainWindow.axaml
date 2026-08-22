@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IntelliStorage.App.ViewModels"
+        xmlns:converters="using:IntelliStorage.App.Converters"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
@@ -26,6 +27,25 @@
         </DockPanel>
 
         <DockPanel Grid.Row="1" Margin="0,0,0,8">
+            <ComboBox ItemsSource="{Binding Actions}"
+                      SelectedItem="{Binding SelectedAction}"
+                      PlaceholderText="Mark for deletion..."
+                      DockPanel.Dock="Right" />
+			<Button DockPanel.Dock="Right"
+					Content="Select items"
+					Command="{Binding MarkSelectedCommand}"
+					Background="Green" />
+			<Button DockPanel.Dock="Right"
+					Content="Delete selected"
+					Command="{Binding DeleteSelectedCommand}"
+					x:Name="DeleteButton"
+					Background="Red" />
+			<Popup x:Name="DeletePopup"
+				   PlacementTarget="{Binding #DeleteButton}"
+				   IsOpen="{Binding ShowDeleteConfirmation, Mode=TwoWay}"
+				   IsLightDismissEnabled="True">
+				<TextBlock Text="Deleted selected files"/>
+			</Popup>
             <ProgressBar DockPanel.Dock="Right"
                          Width="120"
                          IsIndeterminate="{Binding IsBusy}"
@@ -37,7 +57,21 @@
                   ItemsSource="{Binding Results}"
                   IsReadOnly="True"
                   AutoGenerateColumns="False"
-                  CanUserSortColumns="True">
+                  CanUserSortColumns="True"
+                  DoubleTapped="ResultsGrid_DoubleTapped">
+            <DataGrid.Styles>
+                <Style Selector="DataGridRow" x:DataType="vm:RecommendationRow">
+                    <Setter Property="Classes.MarkedForDeletion">
+                        <MultiBinding Converter="{x:Static converters:IsRowMarkedConverter.Instance}">
+                            <Binding />
+                            <Binding Path="$parent[Window].DataContext.SelectedRows" />
+                        </MultiBinding>
+                    </Setter>
+                </Style>
+                <Style Selector="DataGridRow.MarkedForDeletion">
+                    <Setter Property="Background" Value="#33FF0000" />
+                </Style>
+            </DataGrid.Styles>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="File" Binding="{Binding Path}" Width="3*" />
                 <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" SortMemberPath="SizeBytes" Width="*" />
