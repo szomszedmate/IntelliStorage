@@ -9,4 +9,5 @@ public sealed record RecommendationRow(
     string LastAccessDisplay,
     string Category,
     RecommendationAction Action,
+    string? DownloadLink,
     string Reason);

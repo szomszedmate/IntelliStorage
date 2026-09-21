@@ -5,4 +5,5 @@ public sealed record FileEntry(
     long SizeBytes,
     DateTime LastAccessTimeUtc,
     DateTime LastWriteTimeUtc,
-    string Extension);
+    string Extension,
+    string? DownloadSourceUrl = null);

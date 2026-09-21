@@ -44,7 +44,15 @@
 				   PlacementTarget="{Binding #DeleteButton}"
 				   IsOpen="{Binding ShowDeleteConfirmation, Mode=TwoWay}"
 				   IsLightDismissEnabled="True">
-				<TextBlock Text="Deleted selected files"/>
+				<Border Background="White" BorderBrush="Gray" BorderThickness="1" CornerRadius="4" Padding="12">
+					<StackPanel Spacing="8">
+						<TextBlock Text="{Binding DeleteConfirmationMessage}" />
+						<StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+							<Button Content="Cancel" Command="{Binding CancelDeleteCommand}" />
+							<Button Content="Delete" Command="{Binding ConfirmDeleteCommand}" Background="Red" />
+						</StackPanel>
+					</StackPanel>
+				</Border>
 			</Popup>
             <ProgressBar DockPanel.Dock="Right"
                          Width="120"
@@ -77,6 +85,7 @@
                 <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" SortMemberPath="SizeBytes" Width="*" />
                 <DataGridTextColumn Header="Last Accessed" Binding="{Binding LastAccessDisplay}" Width="*" />
                 <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" />
+				<DataGridTextColumn Header="Download Link" Binding="{Binding DownloadLink}" Width="*" />
                 <DataGridTextColumn Header="Recommendation" Binding="{Binding Action}" Width="*" />
                 <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="2*" />
             </DataGrid.Columns>

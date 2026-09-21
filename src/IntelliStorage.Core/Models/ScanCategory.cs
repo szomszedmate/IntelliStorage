@@ -9,4 +9,5 @@ public enum ScanCategory
     LargeFile = 1 << 2,
     StaleFile = 1 << 3,
     Duplicate = 1 << 4,
+    Downloaded = 1 << 5,
 }

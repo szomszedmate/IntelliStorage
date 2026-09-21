@@ -44,6 +44,10 @@ public sealed class RecommendationEngine
         if (categories.HasFlag(ScanCategory.LargeFile))
             return new Recommendation(file, RecommendationAction.Keep, "Large but actively used file.");
 
+        // Large files, can be downloaded later: safe to delete.
+        if (categories.HasFlag(ScanCategory.Downloaded) && categories.HasFlag(ScanCategory.LargeFile))
+            return new Recommendation(file, RecommendationAction.Delete, "Large and downloadable file");
+
         return new Recommendation(file, RecommendationAction.Keep, "No particular reason to take action.");
     }
 }

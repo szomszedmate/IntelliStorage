@@ -103,4 +103,30 @@ public class DuplicateFinderTests
             root.Delete(recursive: true);
         }
     }
+
+    [Fact]
+    public async Task FindAsync_SkipsOfflineFilesWithoutHashingThem()
+    {
+        var root = Directory.CreateTempSubdirectory("szakdoga-dup-test-");
+        try
+        {
+            var offlinePath = Path.Combine(root.FullName, "cloud-only.txt");
+            await File.WriteAllTextAsync(offlinePath, "same content");
+            await File.WriteAllTextAsync(Path.Combine(root.FullName, "local.txt"), "same content");
+            File.SetAttributes(offlinePath, File.GetAttributes(offlinePath) | FileAttributes.Offline);
+
+            var scanner = new FileSystemScanner();
+            var entries = await scanner.ScanAsync(root.FullName);
+
+            var finder = new DuplicateFinder();
+            var groups = await finder.FindAsync(entries);
+
+            Assert.Empty(groups);
+        }
+        finally
+        {
+            File.SetAttributes(Path.Combine(root.FullName, "cloud-only.txt"), FileAttributes.Normal);
+            root.Delete(recursive: true);
+        }
+    }
 }

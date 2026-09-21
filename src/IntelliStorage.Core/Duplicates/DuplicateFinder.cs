@@ -76,6 +76,13 @@ public sealed class DuplicateFinder
     {
         try
         {
+            if (File.GetAttributes(filePath).HasFlag(FileAttributes.Offline))
+            {
+                // Cloud-only placeholder (e.g. OneDrive Files On-Demand) — hashing it would force a
+                // full download, so skip it instead of treating it as a duplicate candidate.
+                return null;
+            }
+
             using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 
             if (sizeLimitBytes is null)

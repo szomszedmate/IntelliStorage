@@ -1,7 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using Avalonia.Controls.Primitives;
-using Avalonia.Interactivity;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IntelliStorage.App.Services;
@@ -46,7 +44,10 @@ public partial class MainViewModel : ViewModelBase
     private bool _showDeleteConfirmation;
 
     [ObservableProperty]
-    private IEnumerable<RecommendationRow> _selectedRows;
+    [NotifyPropertyChangedFor(nameof(DeleteConfirmationMessage))]
+    private IEnumerable<RecommendationRow> _selectedRows = Array.Empty<RecommendationRow>();
+
+    public string DeleteConfirmationMessage => $"Are you sure you want to delete {SelectedRows.Count()} item(s)?";
 
     public ObservableCollection<RecommendationAction> Actions { get; } = new(Enum.GetValues<RecommendationAction>());
 
@@ -102,12 +103,26 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DeleteSelected()
     {
+        ShowDeleteConfirmation = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmDelete()
+    {
         foreach (var row in SelectedRows)
         {
-            //TODO actually delete the files
+            // TODO actually delete the files
         }
 
-        ShowDeleteConfirmation = true;
+        ShowDeleteConfirmation = false;
+    }
+
+    // TODO undo deletion
+
+    [RelayCommand]
+    private void CancelDelete()
+    {
+        ShowDeleteConfirmation = false;
     }
 
     private bool CanAnalyze() => !IsBusy && !string.IsNullOrWhiteSpace(SelectedFolderPath);
@@ -146,6 +161,7 @@ public partial class MainViewModel : ViewModelBase
                     recommendation.File.Entry.LastAccessTimeUtc.ToLocalTime().ToString("yyyy.MM.dd"),
                     recommendation.File.Categories.ToString(),
                     recommendation.Action,
+                    recommendation.File.Entry.DownloadSourceUrl,
                     recommendation.Reason));
             }
 

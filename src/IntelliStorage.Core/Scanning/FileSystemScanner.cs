@@ -81,13 +81,44 @@ public sealed class FileSystemScanner
                 info.Length,
                 info.LastAccessTimeUtc,
                 info.LastWriteTimeUtc,
-                info.Extension);
+                info.Extension,
+                TryReadDownloadSourceUrl(filePath, info.Attributes));
         }
         catch (UnauthorizedAccessException)
         {
             return null;
         }
         catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    private static string? TryReadDownloadSourceUrl(string filePath, FileAttributes attributes)
+    {
+        if (attributes.HasFlag(FileAttributes.Offline))
+        {
+            // Cloud-only placeholder (e.g. OneDrive Files On-Demand) — opening it would force a download
+            // of the whole file just to check its Zone.Identifier stream, so skip it.
+            return null;
+        }
+
+        try
+        {
+            foreach (var line in File.ReadAllLines(filePath + ":Zone.Identifier"))
+            {
+                if (line.StartsWith("HostUrl=", StringComparison.OrdinalIgnoreCase))
+                    return line["HostUrl=".Length..];
+            }
+
+            return null;
+        }
+        catch (IOException)
+        {
+            // No Zone.Identifier stream (most files aren't downloads) or the file isn't on NTFS.
+            return null;
+        }
+        catch (UnauthorizedAccessException)
         {
             return null;
         }
