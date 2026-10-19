@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using IntelliStorage.Core.IO;
 using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Duplicates;
@@ -83,7 +84,8 @@ public sealed class DuplicateFinder
                 return null;
             }
 
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var reader = AccessTimeSafeReader.Open(filePath);
+            var stream = reader.Stream;
 
             if (sizeLimitBytes is null)
             {

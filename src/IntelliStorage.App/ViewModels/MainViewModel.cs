@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using IntelliStorage.App.Services;
@@ -56,7 +55,10 @@ public partial class MainViewModel : ViewModelBase
     public MainViewModel(IFolderPickerService folderPicker)
     {
         _folderPicker = folderPicker;
+        Ai = new AiViewModel(folderPicker);
     }
+
+    public AiViewModel Ai { get; }
 
     // Parameterless constructor for the XAML previewer's Design.DataContext.
     public MainViewModel() : this(new NullFolderPickerService())
@@ -77,21 +79,11 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void OpenContainingFolder(RecommendationRow row)
+    private async Task OpenContainingFolderAsync(RecommendationRow row)
     {
-        try
-        {
-            Process.Start(new ProcessStartInfo
-            {
-                FileName = "explorer.exe",
-                Arguments = $"/select,\"{row.Path}\"",
-                UseShellExecute = true,
-            });
-        }
-        catch (Exception ex)
-        {
-            StatusText = $"Could not open folder: {ex.Message}";
-        }
+        var error = await ExplorerLauncher.ShowFileAsync(row.Path);
+        if (error is not null)
+            StatusText = $"Could not open folder: {error}";
     }
 
     [RelayCommand]
@@ -143,6 +135,7 @@ public partial class MainViewModel : ViewModelBase
                 p => StatusText = $"Files scanned: {p.FilesScanned}");
 
             var entries = await _scanner.ScanAsync(SelectedFolderPath, progress);
+            await Ai.RecordScanAsync(entries);
 
             StatusText = "Looking for duplicates...";
             var duplicates = await _duplicateFinder.FindAsync(entries);

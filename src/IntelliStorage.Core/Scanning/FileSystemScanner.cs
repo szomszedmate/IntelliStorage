@@ -1,3 +1,4 @@
+using IntelliStorage.Core.IO;
 using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Scanning;
@@ -105,7 +106,10 @@ public sealed class FileSystemScanner
 
         try
         {
-            foreach (var line in File.ReadAllLines(filePath + ":Zone.Identifier"))
+            using var reader = AccessTimeSafeReader.Open(filePath, ":Zone.Identifier");
+            using var text = new StreamReader(reader.Stream);
+
+            while (text.ReadLine() is { } line)
             {
                 if (line.StartsWith("HostUrl=", StringComparison.OrdinalIgnoreCase))
                     return line["HostUrl=".Length..];

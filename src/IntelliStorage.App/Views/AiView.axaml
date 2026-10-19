@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:IntelliStorage.App.ViewModels"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="560"
+             x:Class="IntelliStorage.App.Views.AiView"
+             x:DataType="vm:AiViewModel">
+
+    <ScrollViewer>
+        <StackPanel Margin="16" Spacing="20">
+
+            <StackPanel Spacing="4">
+                <TextBlock Text="Storage" FontWeight="SemiBold" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Content="Change..."
+                            Margin="8,0,0,0"
+                            Command="{Binding ChangeDataDirectoryCommand}" />
+                    <TextBox Text="{Binding DataDirectory}" IsReadOnly="True" />
+                </DockPanel>
+                <TextBlock Text="{Binding StorageMessage}" Opacity="0.7" />
+                <TextBlock Text="{Binding LabeledExampleCount, StringFormat='Labeled examples: {0}'}" />
+                <TextBlock Text="{Binding AccessHistorySummary}" Opacity="0.7" TextWrapping="Wrap"
+                           IsVisible="{Binding AccessHistorySummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Text="Network" FontWeight="SemiBold" />
+
+                <DockPanel>
+                    <Button DockPanel.Dock="Left"
+                            Content="Train model"
+                            Margin="0,0,12,0"
+                            Command="{Binding TrainModelCommand}"
+                            ToolTip.Tip="Trains the network on all your answers so far and estimates how good it is." />
+                    <TextBlock Text="{Binding ModelStatus}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsTrainingModel}" />
+                <TextBlock Text="{Binding ModelSummary}" TextWrapping="Wrap" Opacity="0.8"
+                           IsVisible="{Binding ModelSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
+                    <Grid Width="96" Height="96">
+                        <Ellipse Stroke="Gray" Opacity="0.25" StrokeThickness="10" />
+                        <Arc StartAngle="-90" SweepAngle="{Binding AgreementSweep}"
+                             Stroke="#2E9E5B" StrokeThickness="10" StrokeLineCap="Round"
+                             IsVisible="{Binding AgreementBeatsBaseline}" />
+                        <Arc StartAngle="-90" SweepAngle="{Binding AgreementSweep}"
+                             Stroke="#E0A030" StrokeThickness="10" StrokeLineCap="Round"
+                             IsVisible="{Binding !AgreementBeatsBaseline}" />
+                        <TextBlock Text="{Binding AgreementText}" FontSize="22" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel VerticalAlignment="Center" Spacing="4" MaxWidth="520">
+                        <TextBlock Text="Recent agreement with the network" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding AgreementDetail}" TextWrapping="Wrap" Opacity="0.75" />
+                        <TextBlock Text="Green = clearly better than always answering the common label, orange = not yet."
+                                   TextWrapping="Wrap" Opacity="0.5" FontSize="12" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <TextBlock Text="Training" FontWeight="SemiBold" />
+
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Content="Train"
+                            Margin="8,0,0,0"
+                            Command="{Binding StartTrainingCommand}" />
+                    <Button DockPanel.Dock="Right"
+                            Content="Select Folder..."
+                            Command="{Binding SelectTrainingFolderCommand}" />
+                    <TextBox Text="{Binding TrainingFolderPath}"
+                             IsReadOnly="True"
+                             PlaceholderText="Select the folder whose files you want to judge..." />
+                </DockPanel>
+
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsPreparing}" />
+                <TextBlock Text="{Binding TrainingStatus}" TextWrapping="Wrap" Opacity="0.8" />
+
+                <Border IsVisible="{Binding HasCard}"
+                        BorderBrush="Gray" BorderThickness="1" CornerRadius="6" Padding="16">
+                    <StackPanel Spacing="12">
+
+                        <SelectableTextBlock Text="{Binding CurrentCard.Path}"
+                                             FontWeight="SemiBold" TextWrapping="Wrap" />
+
+                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="4">
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Size" Opacity="0.6" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CurrentCard.Size}" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Last accessed" Opacity="0.6" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CurrentCard.LastAccessed}" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Last modified" Opacity="0.6" />
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CurrentCard.LastModified}" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Type" Opacity="0.6" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CurrentCard.FileType}" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Downloaded" Opacity="0.6" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CurrentCard.Downloaded}" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="Keep" Background="Green" Command="{Binding KeepCommand}" />
+                            <Button Content="Would delete" Background="Red" Command="{Binding WouldDeleteCommand}" />
+                            <Button Content="Skip" Command="{Binding SkipCommand}" />
+                            <Button Content="Open" Command="{Binding OpenCardFileCommand}"
+                                    ToolTip.Tip="Opens a temporary copy, so the original's dates stay unchanged. Programs and scripts are never opened." />
+                            <Button Content="Show in folder" Command="{Binding OpenCardFolderCommand}" />
+                            <Button Content="Stop" Command="{Binding StopTrainingCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding LastDecisionMessage}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   IsVisible="{Binding LastDecisionMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Text="{Binding CardMessage}" TextWrapping="Wrap" Opacity="0.8"
+                                   IsVisible="{Binding CardMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Text="{Binding SessionSummary}" Opacity="0.7" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Content="Run" IsEnabled="False"
+                        ToolTip.Tip="Coming later: runs the trained network on a folder. It never deletes anything." />
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -22,7 +22,7 @@ public sealed class StorageProviderFolderPickerService(Window owner) : IFolderPi
             return folders.Count > 0 ? folders[0].Path.LocalPath : null;
         } catch (System.InvalidOperationException)
         {
-            _notificationManager.Show(new Notification("Error", "Cannot select a whole ass disk", NotificationType.Error, TimeSpan.FromSeconds(30)));
+            _notificationManager.Show(new Notification("Error", "Cannot select a whole disk", NotificationType.Error, TimeSpan.FromSeconds(30)));
             return null;
         }
     }

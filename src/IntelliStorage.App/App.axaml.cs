@@ -23,7 +23,9 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             _mainWindow = new MainWindow();
-            _mainWindow.DataContext = new MainViewModel(new StorageProviderFolderPickerService(_mainWindow));
+            var mainViewModel = new MainViewModel(new StorageProviderFolderPickerService(_mainWindow));
+            mainViewModel.Ai.Initialize();
+            _mainWindow.DataContext = mainViewModel;
             _mainWindow.Closing += OnMainWindowClosing;
             desktop.MainWindow = _mainWindow;
         }

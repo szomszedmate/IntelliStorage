@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Lets the tests check the hand-written back-propagation against numerical gradients. -->
+    <InternalsVisibleTo Include="IntelliStorage.Core.Tests" />
+  </ItemGroup>
+
 </Project>
