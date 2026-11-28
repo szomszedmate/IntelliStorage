@@ -11,53 +11,13 @@ namespace IntelliStorage.Core.Tests;
 public class SyntheticUserTests
 {
     private static readonly DateTime Now = new(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly string[] Extensions = { ".pdf", ".jpg", ".mp4", ".zip", ".exe", ".tmp", ".log", ".txt", ".docx" };
 
-    internal static List<TrainingExample> SyntheticUser(int count, int seed, double noise)
-    {
-        var random = new Random(seed);
-        var examples = new List<TrainingExample>();
-
-        for (var i = 0; i < count; i++)
-        {
-            var extension = Extensions[random.Next(Extensions.Length)];
-            var size = (long)Math.Pow(10, 3 + random.NextDouble() * 6.3);   // 1 KB .. ~2 GB
-            var daysSinceAccess = random.Next(0, 700);
-            var inTempFolder = random.NextDouble() < 0.15;
-
-            var categories = ScanCategory.None;
-            if (inTempFolder) categories |= ScanCategory.Temp;
-            if (size >= 500L * 1024 * 1024) categories |= ScanCategory.LargeFile;
-            if (daysSinceAccess >= 180) categories |= ScanCategory.StaleFile;
-            if (categories == ScanCategory.None) categories = ScanCategory.Other;
-
-            var stale = categories.HasFlag(ScanCategory.StaleFile);
-            var large = categories.HasFlag(ScanCategory.LargeFile);
-
-            // The user's habits.
-            var wouldDelete =
-                extension is ".tmp" or ".log" ||
-                inTempFolder ||
-                (extension is ".zip" or ".exe" && stale) ||
-                (large && stale);
-
-            if (random.NextDouble() < noise)
-                wouldDelete = !wouldDelete;
-
-            var facts = new FileFacts(
-                $@"C:\Users\test\{(inTempFolder ? "Temp" : "Documents")}\file{i}{extension}",
-                size,
-                Now.AddDays(-daysSinceAccess),
-                Now.AddDays(-daysSinceAccess - 5),
-                extension,
-                categories,
-                HasDownloadSource: extension is ".zip" or ".exe" && random.NextDouble() < 0.7);
-
-            examples.Add(new TrainingExample(Now, facts, wouldDelete));
-        }
-
-        return examples;
-    }
+    /// <summary>
+    /// Delegates to the generator the app ships, so these tests exercise the same code a demonstration
+    /// does rather than a copy of it that can drift.
+    /// </summary>
+    internal static IReadOnlyList<TrainingExample> SyntheticUser(int count, int seed, double noise) =>
+        Learning.SyntheticUser.Generate(count, Now, seed, noise);
 
     [Fact]
     public void TheNetworkLearnsTheUsersHabits_BetterThanAlwaysAnsweringTheCommonLabel()

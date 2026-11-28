@@ -1,7 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:IntelliStorage.App.ViewModels"
-        xmlns:converters="using:IntelliStorage.App.Converters"
         xmlns:views="using:IntelliStorage.App.Views"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -14,19 +13,27 @@
 
     <TabControl>
     <TabItem Header="Analysis">
-    <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid Margin="16" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
 
         <DockPanel Grid.Row="0" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right"
                     Content="Start Analysis"
                     Margin="8,0,0,0"
                     Command="{Binding AnalyzeCommand}" />
+            <!-- Only while a scan is running: a permanently visible Stop button on an idle app is noise. -->
+            <Button DockPanel.Dock="Right"
+                    Content="Stop"
+                    Margin="8,0,0,0"
+                    Command="{Binding CancelScanCommand}"
+                    IsVisible="{Binding IsScanRunning}"
+                    ToolTip.Tip="Stops the scan. Nothing is changed on the disk by a scan, so stopping it is always safe." />
             <Button DockPanel.Dock="Right"
                     Content="Select Folder..."
                     Command="{Binding BrowseFolderCommand}" />
+            <!-- Editable, so a whole drive can be typed in (D:\) whatever the folder dialog allows. -->
             <TextBox Text="{Binding SelectedFolderPath}"
-                     IsReadOnly="True"
-                     PlaceholderText="Select a folder..." />
+                     PlaceholderText="Select or type a folder — a whole drive works too, e.g. D:\"
+                     ToolTip.Tip="A path can be typed here directly, including a drive root like D:\" />
         </DockPanel>
 
         <DockPanel Grid.Row="1" Margin="0,0,0,8">
@@ -37,7 +44,12 @@
 			<Button DockPanel.Dock="Right"
 					Content="Select items"
 					Command="{Binding MarkSelectedCommand}"
+					ToolTip.Tip="Ticks every visible file with the chosen recommendation. Files can also be ticked one by one."
 					Background="Green" />
+			<Button DockPanel.Dock="Right"
+					Content="Clear marks"
+					Command="{Binding ClearMarksCommand}"
+					Margin="0,0,8,0" />
 			<Button DockPanel.Dock="Right"
 					Content="Delete selected"
 					Command="{Binding DeleteSelectedCommand}"
@@ -57,14 +69,114 @@
 					</StackPanel>
 				</Border>
 			</Popup>
+			<Button DockPanel.Dock="Right"
+					Content="Undo last deletion"
+					Margin="8,0,0,0"
+					Command="{Binding UndoDeletionCommand}"
+					IsVisible="{Binding HasUndoableDeletion}"
+					ToolTip.Tip="{Binding UndoDeletionTooltip}" />
+		</DockPanel>
+
+		<!-- The thresholds the rules use. Collapsed by default: the defaults are reasonable, and most runs
+		     never need to touch them. -->
+		<Expander Grid.Row="2" Header="Analysis rules" Margin="0,0,0,8">
+			<StackPanel Spacing="8">
+				<TextBlock Text="These thresholds are judgement calls, not findings. Changes are saved straight away and take effect on the next analysis."
+						   TextWrapping="Wrap" FontSize="11" Opacity="0.75" />
+				<StackPanel Orientation="Horizontal" Spacing="24">
+					<StackPanel Spacing="4">
+						<TextBlock Text="Large from (MB)" />
+						<NumericUpDown Value="{Binding LargeFileThresholdMb}"
+									   Minimum="1" Maximum="4194304" Increment="100"
+									   FormatString="0" Width="170" />
+					</StackPanel>
+					<StackPanel Spacing="4">
+						<TextBlock Text="Stale after (days)" />
+						<NumericUpDown Value="{Binding StaleFileThresholdDays}"
+									   Minimum="1" Maximum="36500" Increment="30"
+									   FormatString="0" Width="170" />
+					</StackPanel>
+					<StackPanel Spacing="4">
+						<TextBlock Text="Temp and cache path fragments, one per line" />
+						<TextBox Text="{Binding TempPathFragments, UpdateSourceTrigger=LostFocus}"
+								 AcceptsReturn="True"
+								 Height="86" Width="340"
+								 FontFamily="Consolas,Menlo,monospace"
+								 ToolTip.Tip="A file whose path contains any of these counts as temporary. Saved when the box loses focus." />
+					</StackPanel>
+				</StackPanel>
+			</StackPanel>
+		</Expander>
+
+        <!-- The unattended cleanup. Collapsed, and deliberately away from the ordinary Delete button:
+             this one acts on files the user never saw, so opening it should be a decision. -->
+        <Expander Grid.Row="3" Header="AI cleanup (deletes without asking per file)" Margin="0,0,0,8">
+            <StackPanel Spacing="8" MaxWidth="620" HorizontalAlignment="Left">
+                <TextBlock TextWrapping="Wrap" FontSize="11" Opacity="0.75"
+                           Text="Walks the selected folder and deletes everything the network is sure enough about, without showing you the files first. Everything goes to the Recycle Bin, protected locations are refused, files another program has open are skipped, and the whole run can be undone with one button." />
+
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left" Text="Aggressivity" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
+                               FontWeight="SemiBold" Width="36"
+                               Text="{Binding AggressivityDisplay}" />
+                    <Slider Value="{Binding Aggressivity}"
+                            Minimum="0" Maximum="100" TickFrequency="10" IsSnapToTickEnabled="True"
+                            ToolTip.Tip="0 deletes nothing. 100 deletes everything the network leans towards deleting. Anything below that asks for more certainty than the network itself needs." />
+                </DockPanel>
+
+                <TextBlock Text="{Binding AggressivityDescription}" TextWrapping="Wrap" Opacity="0.85" />
+
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Content="Run AI cleanup"
+                            Command="{Binding AiCleanupCommand}"
+                            x:Name="AiCleanupButton"
+                            Background="#B03030" />
+                    <Button DockPanel.Dock="Right"
+                            Content="Stop"
+                            Margin="0,0,8,0"
+                            Command="{Binding CancelAiCleanupCommand}"
+                            IsVisible="{Binding IsCleanupRunning}"
+                            ToolTip.Tip="Stops after the file being deleted right now. Everything already deleted stays in the Recycle Bin and is still undoable." />
+                    <TextBlock Text="{Binding CleanupProgress}"
+                               VerticalAlignment="Center"
+                               TextWrapping="Wrap" FontSize="11" Opacity="0.8" />
+                </DockPanel>
+
+                <Popup PlacementTarget="{Binding #AiCleanupButton}"
+                       IsOpen="{Binding ShowAiCleanupConfirmation, Mode=TwoWay}"
+                       IsLightDismissEnabled="True">
+                    <Border Background="White" BorderBrush="#B03030" BorderThickness="1" CornerRadius="4" Padding="12">
+                        <StackPanel Spacing="8" MaxWidth="420">
+                            <TextBlock Text="{Binding AiCleanupConfirmationMessage}" TextWrapping="Wrap" />
+                            <TextBlock TextWrapping="Wrap" FontSize="11" Opacity="0.75"
+                                       Text="You will not see the list first. Everything goes to the Recycle Bin, and the whole run can be undone." />
+                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <Button Content="Cancel" Command="{Binding CancelAiCleanupConfirmationCommand}" />
+                                <Button Content="Delete them" Command="{Binding ConfirmAiCleanupCommand}" Background="#B03030" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </StackPanel>
+        </Expander>
+
+		<DockPanel Grid.Row="5" Margin="0,8,0,0">
             <ProgressBar DockPanel.Dock="Right"
                          Width="120"
-                         IsIndeterminate="{Binding IsBusy}"
-                         IsVisible="{Binding IsBusy}" />
+                         IsIndeterminate="{Binding IsWorking}"
+                         IsVisible="{Binding IsWorking}" />
+            <TextBox DockPanel.Dock="Right"
+                     Width="220"
+                     Margin="8,0"
+                     Text="{Binding SearchText}"
+                     PlaceholderText="Search by file name..."
+                     ToolTip.Tip="Shows only files whose name contains this text. Marking acts on the visible files only." />
             <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
         </DockPanel>
 
-        <DataGrid Grid.Row="2"
+        <DataGrid Grid.Row="4"
                   ItemsSource="{Binding Results}"
                   IsReadOnly="True"
                   AutoGenerateColumns="False"
@@ -72,31 +184,74 @@
                   DoubleTapped="ResultsGrid_DoubleTapped">
             <DataGrid.Styles>
                 <Style Selector="DataGridRow" x:DataType="vm:RecommendationRow">
-                    <Setter Property="Classes.MarkedForDeletion">
-                        <MultiBinding Converter="{x:Static converters:IsRowMarkedConverter.Instance}">
-                            <Binding />
-                            <Binding Path="$parent[Window].DataContext.SelectedRows" />
-                        </MultiBinding>
-                    </Setter>
+                    <Setter Property="Classes.MarkedForDeletion" Value="{Binding IsMarked}" />
                 </Style>
                 <Style Selector="DataGridRow.MarkedForDeletion">
                     <Setter Property="Background" Value="#33FF0000" />
                 </Style>
+                <Style Selector="TextBlock.AiDisagrees">
+                    <Setter Property="Foreground" Value="#C05000" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </Style>
             </DataGrid.Styles>
             <DataGrid.Columns>
+                <DataGridTemplateColumn Header="✓" Width="40" SortMemberPath="IsMarked">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:RecommendationRow">
+                            <Panel ToolTip.Tip="{Binding MarkTooltip}">
+                                <CheckBox IsChecked="{Binding IsMarked, Mode=TwoWay}"
+                                          IsVisible="{Binding CanBeMarked}"
+                                          HorizontalAlignment="Center" />
+                                <!-- A protected file gets a lock instead of a checkbox: a disabled one
+                                     looks like a glitch, this says the refusal is deliberate. -->
+                                <TextBlock Text="🔒"
+                                           IsVisible="{Binding !CanBeMarked}"
+                                           Foreground="#808080"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center" />
+                            </Panel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="File" Binding="{Binding Path}" Width="3*" />
                 <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" SortMemberPath="SizeBytes" Width="*" />
                 <DataGridTextColumn Header="Last Accessed" Binding="{Binding LastAccessDisplay}" Width="*" />
                 <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" />
 				<DataGridTextColumn Header="Download Link" Binding="{Binding DownloadLink}" Width="*" />
                 <DataGridTextColumn Header="Recommendation" Binding="{Binding Action}" Width="*" />
+                <DataGridTextColumn Header="AI" Binding="{Binding AiScoreDisplay}" SortMemberPath="AiScore" Width="60" />
+                <DataGridTemplateColumn Header="AI says" Width="*" SortMemberPath="AiAction">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate x:DataType="vm:RecommendationRow">
+                            <TextBlock Text="{Binding AiVerdict}"
+                                       VerticalAlignment="Center"
+                                       Margin="12,0"
+                                       Classes.AiDisagrees="{Binding DisagreesWithRule}"
+                                       ToolTip.Tip="The network's own verdict. ⚠ marks a file it disagrees with the rules about." />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="2*" />
             </DataGrid.Columns>
         </DataGrid>
 
-        <DockPanel Grid.Row="3" Margin="0,8,0,0">
+        <DockPanel Grid.Row="6" Margin="0,8,0,0">
             <TextBlock Text="{Binding TotalFilesScanned, StringFormat='Files analyzed: {0}'}" Margin="0,0,16,0" />
-            <TextBlock Text="{Binding TotalScannedSizeDisplay, StringFormat='Total size: {0}'}" />
+            <TextBlock Text="{Binding TotalScannedSizeDisplay, StringFormat='Total size: {0}'}" Margin="0,0,16,0" />
+            <TextBlock Text="{Binding Results.Count, StringFormat='Matching the search: {0}'}"
+                       IsVisible="{Binding IsFiltered}"
+                       Margin="0,0,16,0" />
+            <TextBlock Text="{Binding MarkedCount, StringFormat='Marked: {0}'}"
+                       IsVisible="{Binding HasMarkedRows}"
+                       FontWeight="SemiBold"
+                       Margin="0,0,16,0" />
+            <TextBlock Text="{Binding ProtectedCount, StringFormat='🔒 {0} protected files cannot be deleted'}"
+                       IsVisible="{Binding HasProtectedRows}"
+                       Foreground="#808080"
+                       Margin="0,0,16,0" />
+            <TextBlock Text="{Binding AiDisagreementCount, StringFormat='⚠ {0} files the network disagrees about'}"
+                       IsVisible="{Binding HasAiDisagreements}"
+                       Foreground="#C05000" />
         </DockPanel>
 
     </Grid>

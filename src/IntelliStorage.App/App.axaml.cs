@@ -24,7 +24,7 @@ public partial class App : Application
         {
             _mainWindow = new MainWindow();
             var mainViewModel = new MainViewModel(new StorageProviderFolderPickerService(_mainWindow));
-            mainViewModel.Ai.Initialize();
+            mainViewModel.Initialize(); // loads the saved analysis rules, then initialises the AI tab
             _mainWindow.DataContext = mainViewModel;
             _mainWindow.Closing += OnMainWindowClosing;
             desktop.MainWindow = _mainWindow;

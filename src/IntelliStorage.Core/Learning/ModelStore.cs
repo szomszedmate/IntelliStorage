@@ -42,7 +42,8 @@ public static class ModelStore
     }
 
     /// <summary>Returns null (with the reason in <paramref name="problem"/>) if there is no usable model.</summary>
-    public static TrainedModel? TryLoad(string path, out string? problem)
+    /// <param name="expectedFeatureNames">The feature set the caller is going to feed it, normally an <see cref="IFeatureSpace"/>'s.</param>
+    public static TrainedModel? TryLoad(string path, IReadOnlyList<string> expectedFeatureNames, out string? problem)
     {
         problem = null;
 
@@ -67,14 +68,14 @@ public static class ModelStore
                 return null;
             }
 
-            if (!file.Metadata.FeatureNames.SequenceEqual(FeatureExtractor.FeatureNames))
+            if (!file.Metadata.FeatureNames.SequenceEqual(expectedFeatureNames))
             {
                 problem = "The model was trained with different features and must be trained again.";
                 return null;
             }
 
             var network = NeuralNetwork.FromSnapshot(file.Network);
-            if (network.InputSize != FeatureExtractor.FeatureCount)
+            if (network.InputSize != expectedFeatureNames.Count)
             {
                 problem = "The model does not fit the current features and must be trained again.";
                 return null;

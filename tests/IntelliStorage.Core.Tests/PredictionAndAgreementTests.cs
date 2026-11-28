@@ -205,9 +205,9 @@ public class PredictionAndAgreementTests
     public void Predictor_GivesTheSameAnswerAsTheNetworkOnTheExtractedFeatures()
     {
         var network = new NeuralNetwork(FeatureExtractor.FeatureCount, new[] { 6 }, seed: 3);
-        var predictor = new DeletionPredictor(new TrainedModel(
-            network,
-            new ModelMetadata(FeatureExtractor.FeatureNames, Now, 10, 0.5, 0.9)));
+        var predictor = new DeletionPredictor(
+            new TrainedModel(network, new ModelMetadata(FeatureExtractor.FeatureNames, Now, 10, 0.5, 0.9)),
+            FileFeatureSpace.Instance);
         var facts = Facts();
 
         Assert.Equal(network.Predict(FeatureExtractor.Extract(facts, Now)), predictor.Predict(facts, Now));
@@ -220,7 +220,7 @@ public class PredictionAndAgreementTests
             new NeuralNetwork(FeatureExtractor.FeatureCount + 1, new[] { 4 }, 1),
             new ModelMetadata(FeatureExtractor.FeatureNames, Now, 1, 0, 0));
 
-        Assert.Throws<ArgumentException>(() => new DeletionPredictor(wrong));
+        Assert.Throws<ArgumentException>(() => new DeletionPredictor(wrong, FileFeatureSpace.Instance));
     }
 
     [Fact]
@@ -262,8 +262,9 @@ public class PredictionAndAgreementTests
             Assert.Contains("Cross-validated accuracy", result.Message);
             Assert.Contains("would score", result.Message);
 
-            // What was saved is what a fresh start would load.
-            var loaded = DeletionPredictor.TryLoad(path, out var problem);
+            // What was saved is what a fresh start would load: the neighbourhood features are refitted
+            // from the stored answers, so the reloaded predictor has to agree to the digit.
+            var loaded = DeletionPredictor.TryLoad(path, examples, out var problem);
             Assert.Null(problem);
             Assert.NotNull(loaded);
             Assert.Equal(100, loaded.Metadata.ExampleCount);

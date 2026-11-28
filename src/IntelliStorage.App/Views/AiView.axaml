@@ -63,6 +63,31 @@
             </StackPanel>
 
             <StackPanel Spacing="8">
+                <TextBlock Text="Your own deletions" FontWeight="SemiBold" />
+
+                <CheckBox IsChecked="{Binding WatchRecycleBin}"
+                          Command="{Binding ToggleRecycleBinWatchCommand}"
+                          Content="Notice what I delete myself"
+                          ToolTip.Tip="Reads the original paths from the Recycle Bin every half minute to check the model's guesses against what you really did. Stays on this machine; nothing is ever sent anywhere." />
+
+                <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding WatchRecycleBin}">
+                    <Grid Width="96" Height="96">
+                        <Ellipse Stroke="Gray" Opacity="0.25" StrokeThickness="10" />
+                        <Arc StartAngle="-90" SweepAngle="{Binding DeletionWatchSweep}"
+                             Stroke="#2E6E9E" StrokeThickness="10" StrokeLineCap="Round" />
+                        <TextBlock Text="{Binding DeletionWatchText}" FontSize="22" FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel VerticalAlignment="Center" Spacing="4" MaxWidth="520">
+                        <TextBlock Text="Real deletions the network saw coming" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding DeletionWatchDetail}" TextWrapping="Wrap" Opacity="0.75" />
+                        <TextBlock Text="One-sided on purpose: the Recycle Bin shows what you deleted, never what you decided to keep."
+                                   TextWrapping="Wrap" Opacity="0.5" FontSize="12" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="8">
                 <TextBlock Text="Training" FontWeight="SemiBold" />
 
                 <DockPanel>
@@ -70,16 +95,43 @@
                             Content="Train"
                             Margin="8,0,0,0"
                             Command="{Binding StartTrainingCommand}" />
+                    <!-- Only while the training scan is running. -->
+                    <Button DockPanel.Dock="Right"
+                            Content="Stop"
+                            Margin="8,0,0,0"
+                            Command="{Binding CancelScanCommand}"
+                            IsVisible="{Binding IsScanRunning}"
+                            ToolTip.Tip="Stops the scan. A scan only reads, so stopping it is always safe." />
                     <Button DockPanel.Dock="Right"
                             Content="Select Folder..."
                             Command="{Binding SelectTrainingFolderCommand}" />
+                    <!-- Editable, so a whole drive can be typed in (D:\) whatever the folder dialog allows. -->
                     <TextBox Text="{Binding TrainingFolderPath}"
-                             IsReadOnly="True"
-                             PlaceholderText="Select the folder whose files you want to judge..." />
+                             PlaceholderText="Select or type a folder — a whole drive works too, e.g. D:\"
+                             ToolTip.Tip="A path can be typed here directly, including a drive root like D:\" />
+                </DockPanel>
+
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Left"
+                               Text="Sample at most"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0" />
+                    <NumericUpDown DockPanel.Dock="Left"
+                                   Value="{Binding TrainingSampleSize}"
+                                   Minimum="20" Maximum="1000000" Increment="500"
+                                   FormatString="0" Width="150"
+                                   ToolTip.Tip="The training scan stops at this many files, taking a random walk through the folder. Nobody labels more than a few hundred cards, and walking a whole drive would cost minutes before the first one appears." />
+                    <TextBlock Text="files, picked at random"
+                               VerticalAlignment="Center"
+                               Margin="8,0,0,0"
+                               Opacity="0.75" />
                 </DockPanel>
 
                 <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsPreparing}" />
                 <TextBlock Text="{Binding TrainingStatus}" TextWrapping="Wrap" Opacity="0.8" />
+                <TextBlock Text="{Binding SamplingSummary}"
+                           IsVisible="{Binding SamplingSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                           TextWrapping="Wrap" FontSize="11" Opacity="0.65" />
 
                 <Border IsVisible="{Binding HasCard}"
                         BorderBrush="Gray" BorderThickness="1" CornerRadius="6" Padding="16">
@@ -120,10 +172,8 @@
                 </Border>
             </StackPanel>
 
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Run" IsEnabled="False"
-                        ToolTip.Tip="Coming later: runs the trained network on a folder. It never deletes anything." />
-            </StackPanel>
+            <TextBlock Text="The trained model is used on the Analysis tab: it scores every scanned file and flags the ones it disagrees with the rules about. It never deletes anything on its own."
+                       TextWrapping="Wrap" Opacity="0.6" FontSize="12" />
 
         </StackPanel>
     </ScrollViewer>

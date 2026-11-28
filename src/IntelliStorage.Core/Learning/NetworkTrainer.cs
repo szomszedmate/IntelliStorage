@@ -6,12 +6,19 @@ public sealed record Dataset(double[][] Inputs, double[] Labels, double[] Sampli
     public int Count => Inputs.Length;
 
     /// <summary>Features are computed at the moment the user decided, so a stored example always gives the same vector.</summary>
-    public static Dataset FromExamples(IEnumerable<TrainingExample> examples)
+    public static Dataset FromExamples(IEnumerable<TrainingExample> examples) =>
+        FromExamples(examples, FileFeatureSpace.Instance);
+
+    /// <param name="map">
+    /// The feature map to apply. It must already be fitted — on a label-derived feature set, fitting it on
+    /// the examples being converted here would put their own labels into their own inputs.
+    /// </param>
+    public static Dataset FromExamples(IEnumerable<TrainingExample> examples, IFeatureMap map)
     {
         var list = examples.ToList();
 
         return new Dataset(
-            list.Select(e => FeatureExtractor.Extract(e.Facts, e.CapturedAtUtc).Select(v => (double)v).ToArray()).ToArray(),
+            list.Select(e => map.Extract(e.Facts, e.CapturedAtUtc)).ToArray(),
             list.Select(e => e.WouldDelete ? 1.0 : 0.0).ToArray(),
             list.Select(e => e.SamplingWeight).ToArray());
     }

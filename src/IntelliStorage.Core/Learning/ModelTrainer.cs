@@ -15,30 +15,38 @@ public sealed record ModelTrainingResult(
 /// <summary>Trains on everything the user has labeled, estimates how good the result is, and saves it.</summary>
 public static class ModelTrainer
 {
+    /// <param name="featureSpace">Defaults to <see cref="FeatureSpaces.Default"/>.</param>
     public static ModelTrainingResult TrainAndSave(
         IReadOnlyList<TrainingExample> examples,
         string modelPath,
         DateTime nowUtc,
-        TrainingOptions? options = null)
+        TrainingOptions? options = null,
+        IFeatureSpace? featureSpace = null)
     {
+        featureSpace ??= FeatureSpaces.Default;
+
         var readiness = TrainingReadiness.Check(examples);
         if (!readiness.IsReady)
             return new ModelTrainingResult(false, readiness.Message, null, null, null);
 
-        // The honest estimate comes from networks that never saw the examples they are tested on.
-        var validation = CrossValidator.Evaluate(examples, options: options);
+        // The honest estimate comes from networks that never saw the examples they are tested on — inputs
+        // included, which is why the fold does its own fitting rather than reusing the map built below.
+        var validation = CrossValidator.Evaluate(examples, options: options, featureSpace: featureSpace);
 
-        var (network, report) = NetworkTrainer.Train(Dataset.FromExamples(examples), options);
+        // The model that ships gets every label, since there is nothing left to hold out for it.
+        var map = featureSpace.Fit(examples);
+
+        var (network, report) = NetworkTrainer.Train(Dataset.FromExamples(examples, map), options);
         var model = new TrainedModel(
             network,
-            new ModelMetadata(FeatureExtractor.FeatureNames, nowUtc, examples.Count, report.FinalLoss, report.Accuracy));
+            new ModelMetadata(map.FeatureNames, nowUtc, examples.Count, report.FinalLoss, report.Accuracy));
 
         ModelStore.Save(modelPath, model);
 
         return new ModelTrainingResult(
             true,
             Describe(examples, report, validation),
-            new DeletionPredictor(model),
+            new DeletionPredictor(model, map),
             report,
             validation);
     }
