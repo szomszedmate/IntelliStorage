@@ -191,8 +191,7 @@ public class AccessHistoryStoreTests
     [Fact]
     public async Task RescanningRealFiles_WithoutAnyoneOpeningThem_ShowsNoAccessEvents()
     {
-        // The whole point of AccessTimeSafeReader: our own scan (reading Zone.Identifier) must not
-        // look like the user opening the files.
+        // Our own scan must not look like the user opening the files.
         var root = Directory.CreateTempSubdirectory("intellistorage-history-files-");
         var data = Directory.CreateTempSubdirectory("intellistorage-history-data-");
         try

@@ -1,0 +1,76 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide empty methods
+
+class FileEntry <<record>> {
+  FullPath : string
+  SizeBytes : long
+  LastAccessTimeUtc : DateTime
+  LastWriteTimeUtc : DateTime
+  Extension : string
+  DownloadSourceUrl : string?
+}
+
+enum ScanCategory <<Flags>> {
+  None
+  Other
+  Temp
+  LargeFile
+  StaleFile
+  Duplicate
+  Downloaded
+}
+
+class AnalyzedFile <<record>> {
+  Entry : FileEntry
+  Categories : ScanCategory
+}
+
+class DuplicateGroup <<record>> {
+  Hash : string
+  Files : IReadOnlyList<FileEntry>
+}
+
+enum RecommendationAction {
+  Keep
+  Review
+  Archive
+  Delete
+}
+
+class Recommendation <<record>> {
+  File : AnalyzedFile
+  Action : RecommendationAction
+  Reason : string
+}
+
+class FileFacts <<record>> {
+  Path : string
+  SizeBytes : long
+  LastAccessTimeUtc : DateTime
+  LastWriteTimeUtc : DateTime
+  Extension : string
+  Categories : ScanCategory
+  HasDownloadSource : bool
+}
+
+class TrainingExample <<record>> {
+  CapturedAtUtc : DateTime
+  Facts : FileFacts
+  WouldDelete : bool
+  ModelPrediction : double?
+  Stratum : string
+  SamplingWeight : double
+  SchemaVersion : int
+}
+
+AnalyzedFile *-- FileEntry
+AnalyzedFile --> ScanCategory
+DuplicateGroup o-- "2..*" FileEntry
+Recommendation *-- AnalyzedFile
+Recommendation --> RecommendationAction
+FileFacts ..> AnalyzedFile : From()
+FileFacts --> ScanCategory
+TrainingExample *-- FileFacts
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+
+start
+:Mappa kiválasztása, Start Analysis;
+if (Fut már beolvasás a másik fülön?) then (igen)
+  :Hibaüzenet;
+  stop
+else (nem)
+endif
+:Bejárás (FileSystemScanner);
+:Hozzáférési előzmények mentése\n(access-history.tsv);
+:Duplikátumkeresés (DuplicateFinder);
+:Kategorizálás (AnalysisEngine);
+:Javaslat és indoklás (RecommendationEngine);
+if (Van betanított modell?) then (igen)
+  :A háló jóslata minden fájlra;
+else (nem)
+endif
+:Pillanatkép mentése\n(scan-snapshots.tsv);
+:Sorok megjelenítése méret szerint csökkenő sorrendben;
+stop
+
+note right
+  Stop gomb esetén bármelyik lépésnél:
+  a részeredmény eldobása, üres táblázat
+end note
+@enduml

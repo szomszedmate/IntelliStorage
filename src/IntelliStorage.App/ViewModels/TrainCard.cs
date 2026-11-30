@@ -3,10 +3,7 @@ using IntelliStorage.Core.Learning;
 
 namespace IntelliStorage.App.ViewModels;
 
-/// <summary>
-/// What the user sees about a file while deciding. Deliberately shows no rule-based verdict
-/// (Temp/Stale/...): the network should learn the user's own habits, not echo the heuristic.
-/// </summary>
+// What the user sees about a file while deciding; rule verdicts are hidden on purpose.
 public sealed record TrainCard(
     string Path,
     string Size,

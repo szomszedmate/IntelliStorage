@@ -4,7 +4,7 @@ namespace IntelliStorage.Core.Tests;
 
 public class ProgramDirectoryProbeTests
 {
-    /// <summary>A pretend disk: directory to the file names in it. Keys have no trailing separator.</summary>
+    // A pretend disk: directory to the file names in it. Keys have no trailing separator.
     private static ProgramDirectoryProbe Probe(
         Dictionary<string, string[]> disk,
         int ancestorDepth = ProgramDirectoryProbe.DefaultAncestorDepth,
@@ -47,8 +47,7 @@ public class ProgramDirectoryProbeTests
     [Fact]
     public void AnExecutableOnItsOwnIsNotAnInstallation()
     {
-        // Otherwise a Downloads folder with one installer in it would become undeletable, which would take
-        // away the single most useful thing the app does.
+        // A lone installer must not make Downloads undeletable.
         var probe = Probe(new() { [@"C:\Users\Someone\Downloads"] = new[] { "setup.exe", "holiday.jpg" } });
 
         Assert.False(probe.IsInsideProgramDirectory(@"C:\Users\Someone\Downloads\holiday.jpg"));
@@ -83,8 +82,7 @@ public class ProgramDirectoryProbeTests
     [Fact]
     public void ADirectoryIsProbedOnceHoweverManyFilesAreAskedAbout()
     {
-        // A scan asks about tens of thousands of files, nearly all of them sharing a few hundred
-        // directories. Without the cache this would be one directory listing per file.
+        // Each directory is listed only once, however many of its files are asked about.
         var listings = 0;
         var probe = new ProgramDirectoryProbe(
             ancestorDepth: 0,
@@ -105,8 +103,7 @@ public class ProgramDirectoryProbeTests
     [Fact]
     public void AnUnreadableDirectoryIsNotEvidenceEitherWay()
     {
-        // This runs inside the analysis of every scanned file, so a folder the user cannot list must not
-        // take the scan down with it.
+        // An unlistable folder must not break the scan.
         var probe = new ProgramDirectoryProbe(
             ancestorDepth: 0,
             listFileNames: _ => throw new UnauthorizedAccessException(),

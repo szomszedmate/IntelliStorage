@@ -77,8 +77,7 @@
 					ToolTip.Tip="{Binding UndoDeletionTooltip}" />
 		</DockPanel>
 
-		<!-- The thresholds the rules use. Collapsed by default: the defaults are reasonable, and most runs
-		     never need to touch them. -->
+		<!-- The thresholds the rules use. -->
 		<Expander Grid.Row="2" Header="Analysis rules" Margin="0,0,0,8">
 			<StackPanel Spacing="8">
 				<TextBlock Text="These thresholds are judgement calls, not findings. Changes are saved straight away and take effect on the next analysis."
@@ -108,8 +107,7 @@
 			</StackPanel>
 		</Expander>
 
-        <!-- The unattended cleanup. Collapsed, and deliberately away from the ordinary Delete button:
-             this one acts on files the user never saw, so opening it should be a decision. -->
+        <!-- The unattended AI cleanup. -->
         <Expander Grid.Row="3" Header="AI cleanup (deletes without asking per file)" Margin="0,0,0,8">
             <StackPanel Spacing="8" MaxWidth="620" HorizontalAlignment="Left">
                 <TextBlock TextWrapping="Wrap" FontSize="11" Opacity="0.75"
@@ -202,8 +200,7 @@
                                 <CheckBox IsChecked="{Binding IsMarked, Mode=TwoWay}"
                                           IsVisible="{Binding CanBeMarked}"
                                           HorizontalAlignment="Center" />
-                                <!-- A protected file gets a lock instead of a checkbox: a disabled one
-                                     looks like a glitch, this says the refusal is deliberate. -->
+                                <!-- A protected file shows a lock instead of a checkbox. -->
                                 <TextBlock Text="🔒"
                                            IsVisible="{Binding !CanBeMarked}"
                                            Foreground="#808080"

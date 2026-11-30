@@ -35,6 +35,9 @@ public sealed class AnalysisEngine
             if (duplicatePaths.Contains(entry.FullPath))
                 categories |= ScanCategory.Duplicate;
 
+            if (entry.DownloadSourceUrl is not null)
+                categories |= ScanCategory.Downloaded;
+
             if (categories == ScanCategory.None)
                 categories = ScanCategory.Other;
 

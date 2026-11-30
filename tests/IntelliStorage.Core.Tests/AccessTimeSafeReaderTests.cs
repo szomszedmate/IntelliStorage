@@ -20,8 +20,7 @@ public class AccessTimeSafeReaderTests
         return path;
     }
 
-    // Control: proves that on the volume running the tests an ordinary read really does change the
-    // access time. If this fails, the other tests in this class would pass vacuously.
+    // Control: shows that an ordinary read changes the access time on this volume.
     [Fact]
     public void Control_OrdinaryReadChangesAccessTime()
     {
@@ -89,8 +88,7 @@ public class AccessTimeSafeReaderTests
     [Fact]
     public void Dispose_UndoesAChangeMadeByAnotherProgramWhileTheFileWasOpen()
     {
-        // Measured on real data: antivirus scans downloaded archives when they are opened, through its
-        // own handle, and moves the access time. The suppression on our handle cannot prevent that.
+        // Antivirus can move the access time while the file is open; the reader must restore it.
         var root = Directory.CreateTempSubdirectory("intellistorage-atime-test-");
         try
         {

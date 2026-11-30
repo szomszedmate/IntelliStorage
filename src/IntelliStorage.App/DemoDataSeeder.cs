@@ -6,17 +6,7 @@ using IntelliStorage.Core.Scanning;
 
 namespace IntelliStorage.App;
 
-/// <summary>
-/// Fills a data directory with a synthetic training set and a model trained on it, so the AI tab has
-/// something to show without anyone answering hundreds of keep/delete cards first.
-///
-/// Runs without the UI (see <see cref="Program"/>) and writes to a directory of its own, so a real user's
-/// answers are never mixed with invented ones. The AI tab then needs pointing at that directory.
-///
-/// The labels come from <see cref="SyntheticUser"/>, which is a fixed rule and not a person: the model
-/// this produces has learnt that rule. Fine for showing how the app behaves; not evidence about anybody's
-/// habits, and the numbers it prints carry the same caveat.
-/// </summary>
+// Fills a data directory with a synthetic training set and a trained model for demos.
 public static class DemoDataSeeder
 {
     public sealed record Options(
@@ -26,7 +16,7 @@ public static class DemoDataSeeder
         int Seed = 1,
         double Noise = 0.05);
 
-    /// <summary>Writes the training set and the model. Returns what to print, and whether it worked.</summary>
+    // Writes the training set and the model. Returns what to print, and whether it worked.
     public static (bool Succeeded, string Output) Run(Options options)
     {
         var lines = new List<string>();
@@ -39,12 +29,7 @@ public static class DemoDataSeeder
             if (!Directory.Exists(options.Folder))
                 return (false, $"The folder was not found: {options.Folder}");
 
-            // Real files: the sizes, dates and folder neighbourhoods the model fits are then the ones it
-            // will meet again at the demonstration.
-            //
-            // Sampled, so that pointing this at a whole drive takes seconds rather than minutes. The
-            // budget is well above the number of labels wanted, because the balancing below needs enough
-            // candidates to find the rarer answer among them.
+            // Label real files, so the features match what the model will see in the demo.
             var budget = Math.Max(2_000, options.Count * 40);
             var entries = new FileSystemScanner()
                 .ScanAsync(options.Folder, progress: null, cancellationToken: default,
@@ -108,34 +93,17 @@ public static class DemoDataSeeder
         return (true, string.Join(Environment.NewLine, lines));
     }
 
-    /// <summary>
-    /// Picks at most <paramref name="count"/> examples with as even a split between the two answers as the
-    /// set allows.
-    ///
-    /// Needed because a real folder is nothing like balanced: a source tree has hundreds of files the
-    /// policy keeps and a handful it deletes, and a network trained on that learns to answer "keep" to
-    /// everything — which scores well and demonstrates nothing. Within each answer the files are taken
-    /// spread out rather than in order, because a scan arrives folder by folder and the first N would all
-    /// come from one corner of the tree.
-    ///
-    /// The cost: the proportion of deletable files is no longer the folder's own. That makes the accuracy
-    /// of a model trained on this a statement about telling the two kinds apart, not about how often the
-    /// app would be right on that disk.
-    /// </summary>
-    /// <summary>
-    /// The protected locations, left out of the demo set for the same reason the training tab leaves them
-    /// out: the app would refuse to delete them, so a label on one teaches the model about files it can
-    /// never act on.
-    /// </summary>
+    // The protected locations, left out of the demo set just like in training.
     private static readonly ProtectedPaths Protected = ProtectedPaths.ForThisMachine(AppContext.BaseDirectory);
 
     private static bool SkipDirectory(string path) => !Protected.AllowsDirectoryContents(path);
 
     private static bool SkipFile(string path) => !Protected.Allows(path);
 
-    /// <summary>At worst one answer in four is the rarer one, so the set is always worth training on.</summary>
+    // At worst one answer in four is the rarer one, so the set is always worth training on.
     private const int MaxImbalanceRatio = 3;
 
+    // Picks at most count examples with as even a split between the two answers as possible.
     private static IReadOnlyList<TrainingExample> Balance(IReadOnlyList<TrainingExample> labeled, int count)
     {
         var deleted = labeled.Where(e => e.WouldDelete).ToList();
@@ -143,9 +111,7 @@ public static class DemoDataSeeder
 
         var (minority, majority) = deleted.Count <= kept.Count ? (deleted, kept) : (kept, deleted);
 
-        // Take as much of the rarer answer as there is, up to half the target, then fill with the other —
-        // but never more than MaxImbalanceRatio times as much, even if that means a smaller set than asked
-        // for. A bigger set that is 95% one answer teaches the network to say that answer.
+        // Take up to half from the rarer answer, but never exceed the allowed imbalance ratio.
         var fromMinority = Math.Min(minority.Count, count / 2);
         var fromMajority = Math.Min(majority.Count, Math.Min(count - fromMinority, fromMinority * MaxImbalanceRatio));
 
@@ -161,10 +127,7 @@ public static class DemoDataSeeder
         return Enumerable.Range(0, take).Select(i => from[(int)(i * step)]);
     }
 
-    /// <summary>
-    /// Parses the command line. Returns null when <c>--seed-demo</c> is absent, which is the normal case
-    /// and means "start the app".
-    /// </summary>
+    // Parses the command line.
     public static Options? TryParse(string[] args, string appBaseDirectory, out string? error)
     {
         error = null;
@@ -217,7 +180,7 @@ public static class DemoDataSeeder
         return options;
     }
 
-    /// <summary>Next to the real data directory, never inside it.</summary>
+    // Next to the real data directory, never inside it.
     public static string DefaultDirectory(string appBaseDirectory) =>
         AiLocations.GetDefaultDataDirectory(appBaseDirectory) + "-demo";
 

@@ -2,10 +2,7 @@ namespace IntelliStorage.Core.Learning;
 
 public sealed record ProbeResult(bool IsWritable, string? Error);
 
-/// <summary>
-/// Checks that a directory can really be written to (a full or read-only drive fails here,
-/// not silently later when the first label is saved).
-/// </summary>
+// Checks that a directory can really be written to.
 public static class DataDirectoryProbe
 {
     public static ProbeResult Check(string directory)

@@ -81,8 +81,7 @@ public class ScanExclusionTests : IDisposable
     [Fact]
     public async Task TheTrainingFilterLeavesOutSystemFoldersAndTheDriveRootsOwnFiles()
     {
-        // A card asking "would you delete kernel32.dll?" is a question the app would refuse to act on
-        // whatever the answer, so it is not worth a click.
+        // Protected files are not worth a training card.
         var paths = ProtectedLikeAMachine();
 
         var entries = await Scan(new ScanOptions(
@@ -98,10 +97,7 @@ public class ScanExclusionTests : IDisposable
     [Fact]
     public async Task AJunctionIsNotFollowed()
     {
-        // C:\Users\All Users is a junction to C:\ProgramData. Following it would walk a protected tree
-        // under a path that does not look protected, and hand back every file in it a second time under a
-        // second name — which the duplicate finder would then report as identical content, correctly, and
-        // recommend deleting one of the two names of the same file.
+        // Junctions (like C:\Users\All Users) must not be followed.
         var target = Path.Combine(_root.FullName, "Mine");
         var link = Path.Combine(_root.FullName, "AllUsersLike");
 
@@ -123,8 +119,7 @@ public class ScanExclusionTests : IDisposable
     [Fact]
     public async Task TheSampleBudgetIsNotSpentOnFilesThatWouldBeThrownAway()
     {
-        // The reason the filter is in the walk rather than after it: with a cap, files excluded afterwards
-        // would have eaten the budget, and a scan of C:\ would come back almost empty of anything usable.
+        // Filtering inside the walk keeps excluded files from eating the cap.
         var paths = ProtectedLikeAMachine();
 
         var entries = await Scan(new ScanOptions(

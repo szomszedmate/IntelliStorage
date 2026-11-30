@@ -1,0 +1,48 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+
+actor Felhasználó as U
+participant MainViewModel as VM
+participant DeletionRunner as DR
+participant ProtectedPaths as PP
+participant WindowsDeletableFileSystem as FS
+participant AppDeletionLog as LOG
+participant RecycleBinRestorer as RR
+
+U -> VM : Delete selected, megerősítés
+VM -> DR : Run(kijelölt útvonalak)
+loop minden fájlra
+  DR -> PP : ReasonFor(útvonal)
+  alt védett hely
+    PP --> DR : az elutasítás oka
+    DR -> DR : Protected
+  else nem védett
+    DR -> FS : Exists, IsInUse
+    alt nincs meg / használatban
+      DR -> DR : Missing / InUse
+    else
+      DR -> FS : SendToRecycleBin\n(SHFileOperation, FOF_ALLOWUNDO)
+      DR -> DR : Deleted vagy Failed
+    end
+  end
+end
+DR --> VM : DeletionReport
+VM -> LOG : Append(törölt útvonalak)
+VM -> VM : sorok eltávolítása,\nmegőrzés a visszavonáshoz
+VM --> U : összesítés az állapotsoron
+
+== Visszavonás ==
+U -> VM : Undo last deletion
+VM -> RR : Restore(útvonalak)
+loop minden útvonalra
+  alt a helyén új fájl van
+    RR -> RR : Occupied (kihagyás)
+  else
+    RR -> RR : $R visszamozgatása,\nmajd $I törlése
+  end
+end
+RR --> VM : RestoreReport
+VM -> LOG : Remove(visszaállított útvonalak)
+VM --> U : sorok visszakerülnek a táblázatba
+@enduml

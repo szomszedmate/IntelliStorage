@@ -5,25 +5,13 @@ using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Learning;
 
-/// <param name="Prediction">P(delete) from the model in force at scan time, or null if there was no model then.</param>
+// Prediction: P(delete) from the model in force at scan time, or null if there was no model then.
 public sealed record ScanSnapshot(FileFacts Facts, DateTime ScannedAtUtc, double? Prediction);
 
-/// <summary>
-/// Remembers, for every scanned file, what was known about it and what the model said — so that when the
-/// file later turns up in the Recycle Bin, the guess it is judged against provably predates the deletion.
-///
-/// This is needed because a <c>$I</c> record keeps only the original path, the size and the deletion time:
-/// the access and write times a prediction needs are gone by then. A file the app never scanned can
-/// therefore never be scored, which is a limit of the measurement, not a bug.
-///
-/// One line per observation, <c>scan TAB size TAB access TAB write TAB categories TAB downloaded TAB
-/// prediction TAB path</c>, and a line is only written when something actually changed. Rescanning an
-/// untouched folder costs nothing; retraining the model does rewrite every file's line, which is fine for
-/// something the user does deliberately and rarely.
-/// </summary>
+// Logs each scanned file's facts and prediction, so deletions are scored against earlier guesses.
 public sealed class ScanSnapshotStore
 {
-    /// <summary>Enough precision to sit either side of a 0.5 threshold without rewriting lines over float noise.</summary>
+    // Enough precision to sit either side of a 0.5 threshold without rewriting lines over float noise.
     private const string PredictionFormat = "0.####";
 
     private readonly object _lock = new();
@@ -36,7 +24,7 @@ public sealed class ScanSnapshotStore
 
     public string FilePath { get; }
 
-    /// <returns>How many files were written, i.e. were new or had changed since the previous scan.</returns>
+    // Returns how many files were written, i.e. were new or had changed since the previous scan.
     public int RecordScan(IEnumerable<ScanSnapshot> snapshots)
     {
         lock (_lock)
@@ -81,7 +69,7 @@ public sealed class ScanSnapshotStore
         }
     }
 
-    /// <summary>The latest line per path, as raw text, for the change comparison in <see cref="RecordScan"/>.</summary>
+    // The latest line per path, as raw text, for the change comparison in RecordScan.
     private Dictionary<string, string> Replay()
     {
         var state = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -110,7 +98,7 @@ public sealed class ScanSnapshotStore
         }
     }
 
-    /// <summary>Everything but the leading scan time, which is what "has this file changed" ignores.</summary>
+    // Everything but the leading scan time, which is what "has this file changed" ignores.
     private static string Payload(string line)
     {
         var firstTab = line.IndexOf('\t');
@@ -133,7 +121,7 @@ public sealed class ScanSnapshotStore
             .ToString();
     }
 
-    /// <summary>Returns null for a damaged or truncated line, so one bad record cannot hide the rest.</summary>
+    // Returns null for a damaged or truncated line, so one bad record cannot hide the rest.
     private static ScanSnapshot? Parse(string line)
     {
         var parts = line.Split('\t', 8);

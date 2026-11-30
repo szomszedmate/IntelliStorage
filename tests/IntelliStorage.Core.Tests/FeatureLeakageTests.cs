@@ -3,25 +3,17 @@ using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Tests;
 
-/// <summary>
-/// Guards the rule that makes <see cref="CrossValidator"/> trustworthy once a feature is derived from
-/// other files' labels: the held-out answers must never reach the training inputs.
-///
-/// The feature space used here is leakage in its purest form — its single feature *is* the label, read
-/// from whatever it was fitted on. Fitted on everything it scores perfectly; fitted per fold it knows
-/// nothing about the held-out files and must fall back to guessing. Cross-validation has to report the
-/// second number, because that is the one a freshly scanned folder will produce.
-/// </summary>
+// Checks that cross-validation never lets held-out labels into the training inputs.
 public class FeatureLeakageTests
 {
     private static readonly DateTime Now = new(2026, 10, 21, 12, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>Answers "what was this file labeled?" from the fitted set, or 0.5 when it has not seen the file.</summary>
+    // Answers "what was this file labeled?" from the fitted set, or 0.5 when it has not seen the file.
     private sealed class LabelLookupFeatureSpace : IFeatureSpace
     {
         public IReadOnlyList<string> FeatureNames { get; } = new[] { "own_label" };
 
-        /// <summary>How many folds each path was fitted on, by path.</summary>
+        // How many folds each path was fitted on, by path.
         public Dictionary<string, int> FitCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public IFeatureMap Fit(IReadOnlyList<TrainingExample> trainingExamples)
@@ -82,8 +74,7 @@ public class FeatureLeakageTests
 
         Assert.NotNull(result);
 
-        // The same feature that scored 100% above must now be worthless: the held-out files were not
-        // in the set the map was fitted on, so their feature carries none of their own answer.
+        // Fitted per fold, the label-copying feature must be worthless.
         Assert.True(result.Accuracy < 0.75, $"accuracy {result.Accuracy:0.00} — a held-out label leaked into the inputs");
         Assert.True(result.Accuracy <= result.MajorityBaselineAccuracy + 0.05,
             $"accuracy {result.Accuracy:0.00} beats the baseline {result.MajorityBaselineAccuracy:0.00} on a feature that knows nothing");

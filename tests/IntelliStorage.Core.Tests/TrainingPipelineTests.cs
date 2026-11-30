@@ -4,7 +4,7 @@ using IntelliStorage.Core.Scanning;
 
 namespace IntelliStorage.Core.Tests;
 
-/// <summary>The same chain the AI tab runs when you press Train, on real files.</summary>
+// The same chain the AI tab runs when you press Train, on real files.
 public class TrainingPipelineTests
 {
     private static readonly DateTime OldAccessTimeUtc = new(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);

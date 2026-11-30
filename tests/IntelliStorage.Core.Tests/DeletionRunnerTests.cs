@@ -5,7 +5,7 @@ namespace IntelliStorage.Core.Tests;
 
 public class DeletionRunnerTests
 {
-    /// <summary>A pretend file system, so that a test of the deletion logic never deletes anything.</summary>
+    // A pretend file system, so that a test of the deletion logic never deletes anything.
     private sealed class FakeFileSystem : IDeletableFileSystem
     {
         public HashSet<string> Existing { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -55,8 +55,7 @@ public class DeletionRunnerTests
     [Fact]
     public void AProtectedPathIsRefusedWithoutTheFileSystemBeingTouched()
     {
-        // The marks were made earlier, and the protected set can change in between — so the check is
-        // repeated here rather than trusted.
+        // Protection is checked again at deletion time, not trusted from the marking.
         var (runner, files) = Setup(new[] { @"C:\Windows\System32\kernel32.dll" }, @"C:\Windows");
 
         var report = runner.Run(new[] { @"C:\Windows\System32\kernel32.dll" });
@@ -106,8 +105,7 @@ public class DeletionRunnerTests
     [Fact]
     public void OnlyTheFilesThatReallyWentAreReportedAsDeleted()
     {
-        // These paths go into the log that keeps the app's own deletions out of the model's score, so a
-        // path that only nearly got deleted must not appear among them.
+        // Only files actually deleted may be logged as the app's deletions.
         var (runner, files) = Setup(new[] { @"D:\a.tmp", @"D:\locked.tmp" }, @"C:\Windows");
         files.Locked.Add(@"D:\locked.tmp");
 

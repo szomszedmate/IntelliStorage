@@ -59,8 +59,7 @@ public class AppDeletionLogTests : IDisposable
     [Fact]
     public void APutBackFileStopsCountingAsOneOfOurs()
     {
-        // Otherwise undoing a deletion would exclude that path from the measurement for good — including
-        // the next time the user deletes it themselves, which is the case worth learning from.
+        // Restored paths must leave the log, or later real deletions would be ignored.
         var log = new AppDeletionLog(_directory);
         log.Append(new[] { @"D:\junk\a.tmp", @"D:\junk\b.tmp" }, Deleted);
 
@@ -80,9 +79,7 @@ public class AppDeletionLogTests : IDisposable
     [Fact]
     public void TheAppsOwnDeletionsAreLeftOutOfTheModelsScore()
     {
-        // The model recommended these, the app carried them out, and they land in the bin looking exactly
-        // like the user's own deletions. Counting them would let the model score itself: recommend
-        // everything, have every recommendation handed back as a confirmed hit.
+        // The app's own deletions look like the user's in the bin, so they are logged.
         var log = new AppDeletionLog(_directory);
         log.Append(new[] { @"D:\a\ours.zip" }, Deleted);
 

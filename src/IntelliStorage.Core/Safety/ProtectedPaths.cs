@@ -1,34 +1,12 @@
 namespace IntelliStorage.Core.Safety;
 
-/// <param name="Root">The protected location itself.</param>
-/// <param name="Reason">Shown to the user, so it has to say why in plain words.</param>
-/// <param name="CacheExempt">
-/// Whether a cache or temp folder inside this root is deletable after all. True for the roots that hold a
-/// program's settings <em>and</em> its throwaway cache; false for the system folders, where the coarse rule
-/// is the point.
-/// </param>
+// A protected location, the reason shown to the user, and whether its caches are exempt.
 public sealed record ProtectedRoot(string Root, string Reason, bool CacheExempt = false);
 
-/// <summary>
-/// The locations the app refuses to delete from, however the rules or the network judged the files in them.
-///
-/// Analysis still reports on these files: a 4 GB installer under Program Files is worth knowing about. What
-/// this blocks is only the destructive step, because a cleanup tool that empties a system folder is worse
-/// than one that misses a few gigabytes. The checked-in list is deliberately coarse for the same reason.
-///
-/// Three kinds of location are covered. The system folders, which are a fixed list. The folders where
-/// programs keep their own settings, saves and licences — protected with an exemption, because the same
-/// tree also holds the browser caches that are the most worthwhile thing on the disk to delete. And
-/// installation directories anywhere on the machine, recognised by <see cref="IProgramDirectoryProbe"/>
-/// from what is in them rather than from a fixed path, so that a program installed outside Program Files
-/// is covered too.
-/// </summary>
+// Locations the app never deletes from, whatever the rules or the network say.
 public sealed class ProtectedPaths
 {
-    /// <summary>
-    /// Path segments that mark throwaway data. Inside a <see cref="ProtectedRoot.CacheExempt"/> root, or an
-    /// installation directory, these step aside: a program's cache is rebuilt the next time it runs.
-    /// </summary>
+    // Path segments that mark cache or temp data.
     public static readonly IReadOnlyList<string> DefaultCacheSegments = new[]
     {
         "Temp", "tmp", "Cache", "cache2", "INetCache", "CrashDumps", "GPUCache", "Code Cache", "ShaderCache",
@@ -39,15 +17,7 @@ public sealed class ProtectedPaths
     private readonly IProgramDirectoryProbe? _programDirectories;
     private readonly HashSet<string> _cacheSegments;
 
-    /// <param name="roots">Directories whose contents may not be deleted, at any depth.</param>
-    /// <param name="systemDriveRoot">
-    /// If given, files sitting directly in it are protected too — that is where pagefile.sys and the boot
-    /// files live. Deeper paths on the same drive are unaffected.
-    /// </param>
-    /// <param name="programDirectories">
-    /// If given, installation directories found anywhere on the machine are protected as well.
-    /// </param>
-    /// <param name="cacheSegments">Overrides <see cref="DefaultCacheSegments"/>.</param>
+    // Creates the protected set from roots, the system drive and an optional probe.
     public ProtectedPaths(
         IEnumerable<ProtectedRoot> roots,
         string? systemDriveRoot = null,
@@ -64,30 +34,18 @@ public sealed class ProtectedPaths
         _cacheSegments = new HashSet<string>(cacheSegments ?? DefaultCacheSegments, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>
-    /// The machine's own system locations, the folders programs keep their data in, every installation
-    /// directory the probe recognises, plus any directory the app keeps its own data in.
-    /// </summary>
-    /// <param name="appOwnDirectories">
-    /// The app's install and data directories. These hold the model, the training answers and the scan
-    /// snapshots; deleting them would destroy everything the network has learned, and they are usually
-    /// stale and never read by anything else, which is exactly what the rules recommend deleting.
-    /// </param>
+    // The protected set for this machine, including the app's own directories.
     public static ProtectedPaths ForThisMachine(params string[] appOwnDirectories) =>
         ForThisMachine(new ProgramDirectoryProbe(), appOwnDirectories);
 
-    /// <param name="programDirectories">
-    /// The probe that recognises installation directories, or null to rely on the fixed list alone.
-    /// </param>
-    /// <param name="appOwnDirectories">The app's own install and data directories.</param>
+    // Same, with a custom installation-directory probe or none.
     public static ProtectedPaths ForThisMachine(
         IProgramDirectoryProbe? programDirectories,
         params string[] appOwnDirectories)
     {
         var roots = new List<ProtectedRoot>();
 
-        // First, so that the app's own data directory — which normally sits under AppData — is reported as
-        // such rather than as some program's data folder.
+        // The app's own directories come first, so their reason is the one reported.
         foreach (var directory in appOwnDirectories)
             roots.Add(new ProtectedRoot(directory, "IntelliStorage's own data"));
 
@@ -99,9 +57,7 @@ public sealed class ProtectedPaths
             new ProtectedRoot(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "an installed program's folder"),
             new ProtectedRoot(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "shared program data"),
 
-            // Where programs keep their settings, saves and licence files. A file here can be years old and
-            // still be the only thing standing between the user and a lost game save, so the stale-file
-            // rule must not reach it — except in the cache folders, which is where the real waste is.
+            // Program settings live here; only their cache folders may be deleted.
             new ProtectedRoot(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "a program's own settings", CacheExempt: true),
             new ProtectedRoot(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -114,18 +70,10 @@ public sealed class ProtectedPaths
         return new ProtectedPaths(roots, systemDriveRoot, programDirectories);
     }
 
-    /// <summary>Why <paramref name="path"/> may not be deleted, or null when it may.</summary>
+    // Why path may not be deleted, or null when it may.
     public string? ReasonFor(string path) => ReasonFor(path, isDirectory: false);
 
-    /// <summary>
-    /// Whether a directory is worth walking into at all.
-    ///
-    /// Not the same question as <see cref="Allows"/>, and the difference matters: the system drive's root
-    /// protects the <em>files</em> sitting in it, which is where pagefile.sys and the boot files live — but
-    /// asking <see cref="ReasonFor"/> about <c>C:\Users</c> says "the root of the system drive" too,
-    /// because from a path alone a folder in the root looks exactly like a file in it. Using that to prune
-    /// a walk would throw away every top-level folder of the system drive, which is most of the disk.
-    /// </summary>
+    // Whether a directory may be walked into; unlike Allows, the drive root's folders are fine.
     public bool AllowsDirectoryContents(string path) => ReasonFor(path, isDirectory: true) is null;
 
     private string? ReasonFor(string path, bool isDirectory)
@@ -145,8 +93,7 @@ public sealed class ProtectedPaths
 
         var segments = full.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-        // The bin is where the deletions the model is measured against live. Reaching into it would both
-        // destroy that record and, since a recycled file is already deleted, achieve nothing.
+        // Never touch the Recycle Bin or System Volume Information.
         if (HasSegment(segments, "$Recycle.Bin") || HasSegment(segments, "System Volume Information"))
             return "a folder Windows manages itself";
 
@@ -157,8 +104,7 @@ public sealed class ProtectedPaths
             if (!IsAtOrUnder(full, root.Root))
                 continue;
 
-            // A cache folder under a program's data directory is throwaway by definition, and sparing it
-            // would cost the tool the single biggest win on a typical disk.
+            // Caches under program data folders are deletable.
             if (root.CacheExempt && isCache)
                 continue;
 
@@ -196,8 +142,7 @@ public sealed class ProtectedPaths
         return full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 
-    // Prefix matching alone would make C:\Windows protect C:\Windows.old, so the next character has to be
-    // a separator — or nothing at all, for the directory itself.
+    // Require a separator after the prefix, so C:\Windows does not match C:\Windows.old.
     private static bool IsAtOrUnder(string path, string root)
     {
         if (root.Length == 0 || !path.StartsWith(root, StringComparison.OrdinalIgnoreCase))

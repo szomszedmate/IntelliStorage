@@ -7,7 +7,7 @@ public class SampledScanTests : IDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("intellistorage-sampled-scan-");
 
-    /// <summary>Ten folders of twenty files each, so a sample can be told apart from a prefix of the walk.</summary>
+    // Ten folders of twenty files each, so a sample can be told apart from a prefix of the walk.
     public SampledScanTests()
     {
         for (var folder = 0; folder < 10; folder++)
@@ -60,8 +60,7 @@ public class SampledScanTests : IDisposable
     [Fact]
     public async Task TheSampleIsSpreadAcrossTheTreeRatherThanTakenFromOneCorner()
     {
-        // This is the whole point. A depth-first walk cut short returns the first 30 files of one folder,
-        // which would teach the network about one corner of the disk and nothing else.
+        // The sample must come from across the tree, not from one folder.
         var entries = await Scan(new ScanOptions(MaxFiles: 30, Seed: 1));
 
         var folders = entries

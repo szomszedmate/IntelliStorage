@@ -6,11 +6,7 @@ using IntelliStorage.Core.RecycleBin;
 
 namespace IntelliStorage.Core.Tests;
 
-/// <summary>
-/// The whole measurement channel in one piece: a scan records what the model thought, the user deletes some
-/// of those files, and the Recycle Bin is read back and scored. Each part has its own tests; this one is
-/// here because the parts have to agree about paths, casing and ordering across three files on disk.
-/// </summary>
+// The full measurement pipeline: scan, user deletion, then reading the bin.
 public class DeletionWatchPipelineTests
 {
     private static readonly DateTime FirstScan = new(2026, 10, 18, 9, 0, 0, DateTimeKind.Utc);
@@ -135,8 +131,7 @@ public class DeletionWatchPipelineTests
         var bin = Directory.CreateTempSubdirectory("intellistorage-pipeline-bin-");
         try
         {
-            // The same path reappears and is scanned again after the deletion; that later, better-informed
-            // guess must not be credited for the earlier deletion.
+            // A guess made after the deletion must not be credited.
             new ScanSnapshotStore(data.FullName).RecordScan(new[]
             {
                 Snapshot(@"D:\a.zip", 0.99, Deletion.AddDays(1)),

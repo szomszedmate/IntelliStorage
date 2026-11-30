@@ -1,24 +1,15 @@
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>A fitted feature set: turns one file's facts into the vector the network consumes.</summary>
+// A fitted feature set: turns one file's facts into the vector the network consumes.
 public interface IFeatureMap
 {
     IReadOnlyList<string> FeatureNames { get; }
 
-    /// <param name="referenceUtc">The moment "days since ..." is measured against (decision time when replaying a stored example).</param>
+    // referenceUtc: The moment "days since ..." is measured against (decision time when replaying a stored example).
     double[] Extract(FileFacts facts, DateTime referenceUtc);
 }
 
-/// <summary>
-/// Builds an <see cref="IFeatureMap"/> from labeled examples.
-///
-/// Per-file features (size, age, extension, ...) ignore the labels entirely, so fitting is a no-op and
-/// one map serves every example. A feature derived from <em>other files'</em> labels — a folder's keep
-/// rate, say — must be fitted on the training examples alone: if held-out labels reach the training
-/// vectors, cross-validation measures its own answers leaking back and reports an accuracy the model
-/// can never reach on a freshly scanned folder. <see cref="CrossValidator"/> therefore re-fits inside
-/// every fold, which is only safe as long as fitting happens here and not before the split.
-/// </summary>
+// Builds a feature map from labeled examples; fit it on training data only.
 public interface IFeatureSpace
 {
     IReadOnlyList<string> FeatureNames { get; }
@@ -28,11 +19,11 @@ public interface IFeatureSpace
 
 public static class FeatureSpaces
 {
-    /// <summary>What the app trains and predicts with. The per-file features alone remain available for comparison.</summary>
+    // What the app trains and predicts with. The per-file features alone remain available for comparison.
     public static IFeatureSpace Default { get; } = new FolderFeatureSpace();
 }
 
-/// <summary>The feature set of <see cref="FeatureExtractor"/>: every number comes from the file itself.</summary>
+// The feature set of FeatureExtractor: every number comes from the file itself.
 public sealed class FileFeatureSpace : IFeatureSpace, IFeatureMap
 {
     public static FileFeatureSpace Instance { get; } = new();

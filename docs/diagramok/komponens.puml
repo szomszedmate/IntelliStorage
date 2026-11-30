@@ -1,0 +1,23 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultTextAlignment center
+
+package "IntelliStorage.App" {
+  rectangle "View\n(MainWindow, AiView)" as View
+  rectangle "ViewModel\n(MainViewModel, AiViewModel)" as VM
+}
+
+package "IntelliStorage.Core" {
+  rectangle "Model\n(elemzés, tanulás, törlés)" as Model
+}
+
+package "IntelliStorage.Core.Tests" {
+  rectangle "xUnit tesztek" as Tests
+}
+
+View -down-> VM : adatkötés, parancsok
+VM -down-> Model : hívja
+Tests -left-> Model : teszteli
+@enduml

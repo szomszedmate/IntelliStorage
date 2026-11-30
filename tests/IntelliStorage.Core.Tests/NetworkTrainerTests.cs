@@ -10,8 +10,7 @@ public class NetworkTrainerTests
     [Fact]
     public void BackPropagation_MatchesNumericalGradients()
     {
-        // The most important test of hand-written training code: compare the analytic gradient with
-        // (loss(w + h) - loss(w - h)) / 2h for every single weight and bias.
+        // Compares the analytic gradient with a numerical one for every weight and bias.
         var random = new Random(11);
         var inputs = Enumerable.Range(0, 8).Select(_ => Enumerable.Range(0, 3).Select(_ => random.NextDouble() * 2 - 1).ToArray()).ToArray();
         var labels = new double[] { 1, 0, 1, 1, 0, 0, 1, 0 };

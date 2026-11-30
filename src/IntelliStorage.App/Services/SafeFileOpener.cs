@@ -4,13 +4,10 @@ using IntelliStorage.Core.IO;
 
 namespace IntelliStorage.App.Services;
 
-/// <summary>
-/// Opens a file in its default program without ever opening the original: a temporary copy is opened,
-/// so the original's last-access time (and everything else) stays as it was.
-/// </summary>
+// Opens a temporary copy of a file, so the original's access time stays unchanged.
 public static class SafeFileOpener
 {
-    /// <summary>Returns an error/refusal message, or null when the copy was opened.</summary>
+    // Returns an error/refusal message, or null when the copy was opened.
     public static async Task<string?> OpenCopyAsync(string path, PreviewCopier copier)
     {
         var decision = PreviewPolicy.Evaluate(path);

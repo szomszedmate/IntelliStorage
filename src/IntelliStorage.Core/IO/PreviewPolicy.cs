@@ -2,7 +2,7 @@ namespace IntelliStorage.Core.IO;
 
 public sealed record PreviewDecision(bool IsAllowed, string? Reason);
 
-/// <summary>Decides whether a file may be opened for a quick look from inside the app.</summary>
+// Decides whether a file may be opened for a quick look from inside the app.
 public static class PreviewPolicy
 {
     public const long DefaultMaxBytes = 2L * 1024 * 1024 * 1024;
@@ -27,7 +27,7 @@ public static class PreviewPolicy
         return BlockedExtensions.Contains(normalized);
     }
 
-    /// <remarks>Only reads metadata (FileInfo), so the file's access time is not touched.</remarks>
+    // Only reads metadata (FileInfo), so the file's access time is not touched.
     public static PreviewDecision Evaluate(string path, long maxBytes = DefaultMaxBytes)
     {
         if (IsBlockedExtension(Path.GetExtension(path)))

@@ -1,9 +1,6 @@
 namespace IntelliStorage.Core.Learning;
 
-/// <param name="Accuracy">Share of held-out files classified correctly.</param>
-/// <param name="BalancedAccuracy">Mean of the recall on "keep" and on "would delete". Not fooled by a lopsided label mix.</param>
-/// <param name="LogLoss">Cross-entropy of the held-out predictions (lower is better, 0.693 is a coin flip).</param>
-/// <param name="MajorityBaselineAccuracy">Accuracy of always answering the more common label. The network is only useful if it beats this.</param>
+// The result of a cross-validation run.
 public sealed record CrossValidationResult(
     int Folds,
     int ExampleCount,
@@ -12,21 +9,12 @@ public sealed record CrossValidationResult(
     double LogLoss,
     double MajorityBaselineAccuracy);
 
-/// <summary>
-/// Stratified k-fold cross-validation: every label is predicted by a network that never saw it.
-/// With only a few dozen labels a single train/test split would be too noisy to mean anything.
-///
-/// "Never saw it" has to hold for the <em>inputs</em> too, not just the labels, so the feature map is
-/// fitted separately inside each fold from that fold's training examples only (see <see cref="IFeatureSpace"/>).
-/// Building one feature matrix up front would be cheaper, but on a feature derived from other files'
-/// labels it would quietly feed the held-out answers into the training vectors.
-/// </summary>
+// Stratified k-fold cross-validation: each label is predicted by a network that never saw it.
 public static class CrossValidator
 {
     private const double Epsilon = 1e-12;
 
-    /// <param name="featureSpace">Defaults to the per-file features of <see cref="FileFeatureSpace"/>.</param>
-    /// <returns>The result, or null when there are not at least 2 examples of each label.</returns>
+    // Evaluates the model; returns null without at least 2 examples of each label.
     public static CrossValidationResult? Evaluate(
         IReadOnlyList<TrainingExample> examples,
         int folds = 5,

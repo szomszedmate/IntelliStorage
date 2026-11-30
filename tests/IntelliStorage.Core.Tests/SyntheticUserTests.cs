@@ -3,19 +3,12 @@ using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Tests;
 
-/// <summary>
-/// A made-up user with clear habits (and a little inconsistency) answers the same kind of cards the
-/// app shows. If the whole chain (features, dataset, network, cross-validation) works, the network
-/// has to learn those habits better than the trivial "always keep" answer.
-/// </summary>
+// A synthetic user with clear habits answers the same cards the app shows.
 public class SyntheticUserTests
 {
     private static readonly DateTime Now = new(2026, 10, 19, 12, 0, 0, DateTimeKind.Utc);
 
-    /// <summary>
-    /// Delegates to the generator the app ships, so these tests exercise the same code a demonstration
-    /// does rather than a copy of it that can drift.
-    /// </summary>
+    // Uses the app's own generator, so the tests exercise the same code as the demo.
     internal static IReadOnlyList<TrainingExample> SyntheticUser(int count, int seed, double noise) =>
         Learning.SyntheticUser.Generate(count, Now, seed, noise);
 

@@ -97,7 +97,7 @@ public class FolderFeatureSpaceTests
         Assert.True(plenty[FolderRate] > 0.85, $"forty answers only reached {plenty[FolderRate]:0.00}");
     }
 
-    /// <summary>Undoes the log scaling of the count feature, so a test can name a plain number of answers.</summary>
+    // Undoes the log scaling of the count feature, so a test can name a plain number of answers.
     private static int LabelCount(double scaled) => (int)Math.Round(Math.Pow(2, scaled * 6) - 1);
 
     [Fact]
@@ -152,13 +152,7 @@ public class FolderFeatureSpaceTests
         Assert.All(features, value => Assert.True(double.IsFinite(value)));
     }
 
-    /// <summary>
-    /// A user whose habit is purely about location: three folders they always keep, three they always clear out.
-    /// Every folder gets the <em>same twenty</em> files, so the two groups are identical in size, age, extension
-    /// and depth — not merely drawn from the same distribution. A per-file feature set therefore sees twenty
-    /// pairs of identical inputs with opposite answers and cannot do better than a coin flip, which is what
-    /// makes the comparison a fair one.
-    /// </summary>
+    // A user whose decisions depend only on the folder.
     private static List<TrainingExample> FolderHabitUser()
     {
         var random = new Random(11);
@@ -206,12 +200,7 @@ public class FolderFeatureSpaceTests
         Assert.NotNull(perFile);
         Assert.NotNull(withFolders);
 
-        // Measured: 1.000 with the folder features, 0.233 without, against a 0.500 baseline.
-        //
-        // The per-file set landing *below* the coin flip is not a bug but the honest consequence of the setup:
-        // each input appears six times with three answers each way, and holding one out leaves its own tuple
-        // tilted the other way, so the network is led to the opposite label. Cross-validation refusing to
-        // credit a feature set that cannot represent the habit is exactly the behaviour being checked.
+        // Measured: 1.000 with folder features, 0.233 without, against a 0.500 baseline.
         Assert.True(perFile.Accuracy <= perFile.MajorityBaselineAccuracy,
             $"per-file accuracy {perFile.Accuracy:0.00} vs baseline {perFile.MajorityBaselineAccuracy:0.00}");
         Assert.True(withFolders.Accuracy > 0.90, $"accuracy with folders {withFolders.Accuracy:0.00}");
@@ -221,8 +210,7 @@ public class FolderFeatureSpaceTests
     [Fact]
     public void OnAPerFileHabit_AddingTheNeighbourhoodFeaturesDoesNotSpoilTheResult()
     {
-        // The opposite case: habits that really are about the files. The extra features carry no signal,
-        // so the shrinkage has to keep them from being read as one.
+        // The opposite case: habits that depend on the files themselves.
         var examples = SyntheticUserTests.SyntheticUser(count: 160, seed: 1, noise: 0.05);
 
         var perFile = CrossValidator.Evaluate(examples, featureSpace: FileFeatureSpace.Instance);

@@ -1,0 +1,53 @@
+@startuml
+' A Core névterei közötti nyilak a forráskód using direktíváiból származnak (2026. 11. 29.).
+skinparam monochrome true
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+package "IntelliStorage.App" as App {
+  [Views] as Views
+  [ViewModels] as VMs
+  [Services] as Services
+}
+
+package "IntelliStorage.Core.Tests" as Tests {
+  [xUnit tesztek] as UnitTests
+}
+
+package "IntelliStorage.Core" as Core {
+  [Safety] as Safety
+  [Recommendations] as Recs
+  [RecycleBin] as RecycleBin
+  [Learning] as Learning
+  [Scanning] as Scanning
+  [Analysis] as Analysis
+  [Duplicates] as Duplicates
+  [IO] as IO
+  [Models] as Models
+  [Formatting] as Formatting
+}
+
+Views ..> VMs : adatkötés
+VMs ..> Services
+VMs ..> Core
+UnitTests ..> Core
+
+Recs ..> Safety
+Recs ..> Learning
+Recs ..> Models
+Safety ..> Analysis
+Safety ..> Scanning
+Safety ..> Learning
+Safety ..> IO
+Safety ..> Models
+RecycleBin ..> Learning
+RecycleBin ..> IO
+Learning ..> IO
+Learning ..> Models
+Scanning ..> IO
+Scanning ..> Models
+Duplicates ..> IO
+Duplicates ..> Models
+Analysis ..> Models
+@enduml

@@ -2,10 +2,7 @@ using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>
-/// The raw facts about a file that the network's features are derived from.
-/// Stored as-is (not as a ready-made feature vector) so features can change later without invalidating old labels.
-/// </summary>
+// The raw facts about a file that the features are computed from.
 public sealed record FileFacts(
     string Path,
     long SizeBytes,

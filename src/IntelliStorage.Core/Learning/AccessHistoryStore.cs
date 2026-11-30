@@ -4,11 +4,7 @@ using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Learning;
 
-/// <param name="AccessEvents">How many scans saw the access time move forward. A lower bound of the real number of
-/// opens: several opens between two scans count once, and other programs (antivirus, indexer, backup) can also move it.</param>
-/// <param name="FirstSeenUtc">The scan in which the file first appeared.</param>
-/// <param name="LastAccessTimeUtc">The access time seen in the most recent change.</param>
-/// <param name="LastEventSeenUtc">The scan that last saw the access time move forward, or null if it never did.</param>
+// How a file's access time changed across scans.
 public sealed record FileAccessHistory(
     int AccessEvents,
     DateTime FirstSeenUtc,
@@ -17,14 +13,7 @@ public sealed record FileAccessHistory(
 
 public sealed record RecordScanResult(int NewFiles, int AccessEvents, int Unchanged);
 
-/// <summary>
-/// Remembers how files' last-access times change from scan to scan, because Windows keeps only the most
-/// recent one and no count. History cannot be rebuilt afterwards, so it is worth recording from the start.
-///
-/// One line per observation: <c>scanTicks TAB accessTimeTicks TAB path</c>. A line is only written when a file is
-/// new or its access time differs from the last recorded one, so the log grows with changes, not with scans.
-/// The scanner reads files with <see cref="AccessTimeSafeReader"/>, so the app does not cause the changes it records.
-/// </summary>
+// Logs access-time changes between scans, since Windows keeps only the latest one.
 public sealed class AccessHistoryStore
 {
     private readonly object _lock = new();
@@ -127,10 +116,7 @@ public sealed class AccessHistoryStore
         return state;
     }
 
-    /// <summary>
-    /// The one rule for what counts as an access: the access time moved forward.
-    /// A time that moved backwards (a restored backup, a tool resetting dates) is followed, but is not an access.
-    /// </summary>
+    // Counts an access only when the access time moved forward.
     private static State Observe(State known, long accessTicks, long scanTicks)
     {
         var advanced = accessTicks > known.LastAccessTicks;

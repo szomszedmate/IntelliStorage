@@ -1,32 +1,15 @@
 namespace IntelliStorage.Core.Safety;
 
-/// <summary>Whether a file sits in a directory that belongs to an installed program.</summary>
+// Whether a file sits in a directory that belongs to an installed program.
 public interface IProgramDirectoryProbe
 {
     bool IsInsideProgramDirectory(string filePath);
 }
 
-/// <summary>
-/// Recognises a program's own directory by what is in it rather than by where it is.
-///
-/// <see cref="ProtectedPaths"/>'s fixed list only covers the standard install locations, which leaves every
-/// program installed somewhere else unguarded: a Steam library on a second drive, a portable tool in
-/// <c>D:\Tools</c>, anything the user unpacked by hand. Those look exactly like a pile of big, rarely
-/// touched files, which is what the rules recommend deleting.
-///
-/// The signal is a native library sitting next to the file. An install directory almost always has one; a
-/// Downloads folder full of standalone installers almost never does. Taking a lone <c>.exe</c> as proof
-/// would turn Downloads itself into a protected location, which would break the tool's main use, so an
-/// <c>.exe</c> on its own deliberately does not count.
-/// </summary>
+// Recognises installation folders by the native libraries in them.
 public sealed class ProgramDirectoryProbe : IProgramDirectoryProbe
 {
-    /// <summary>How many levels above the file's own directory are examined.</summary>
-    /// <remarks>
-    /// A game's assets sit a few levels below the executable (<c>...\Game\data\textures\x.pak</c>), so the
-    /// file's own directory is not enough. The walk stops before the drive root either way: one stray
-    /// library in <c>D:\</c> must not protect the whole drive.
-    /// </remarks>
+    // How many levels above the file's folder are examined.
     public const int DefaultAncestorDepth = 3;
 
     private static readonly HashSet<string> LibraryExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -38,20 +21,10 @@ public sealed class ProgramDirectoryProbe : IProgramDirectoryProbe
     private readonly Func<string, IEnumerable<string>> _listFileNames;
     private readonly HashSet<string> _neverProgramDirectories;
 
-    /// <summary>One probe per directory, however many files of it are asked about.</summary>
+    // One probe per directory, however many files of it are asked about.
     private readonly Dictionary<string, bool> _cache = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <param name="ancestorDepth">Levels above the file's own directory to examine.</param>
-    /// <param name="listFileNames">
-    /// Lists a directory's file names. Injectable so the tests do not need a real install on disk; the
-    /// default reads the file system and treats an unreadable directory as empty.
-    /// </param>
-    /// <param name="neverProgramDirectories">
-    /// Directories that are never treated as an install location however many libraries they hold. The
-    /// user's own content folders, by default: a DLL loose in Downloads is a download, not an installation.
-    /// Only the directory itself is spared, not what is under it — an unpacked program in
-    /// <c>Downloads\SomeApp</c> is still an unpacked program.
-    /// </param>
+    // Creates the probe; the directory listing and excluded folders are injectable for tests.
     public ProgramDirectoryProbe(
         int ancestorDepth = DefaultAncestorDepth,
         Func<string, IEnumerable<string>>? listFileNames = null,
@@ -64,7 +37,7 @@ public sealed class ProgramDirectoryProbe : IProgramDirectoryProbe
             StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>The folders a user keeps their own files in, which no amount of libraries makes an install.</summary>
+    // The folders a user keeps their own files in, which no amount of libraries makes an install.
     public static IEnumerable<string> UserContentDirectories()
     {
         var folders = new[]
@@ -140,8 +113,7 @@ public sealed class ProgramDirectoryProbe : IProgramDirectoryProbe
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // A directory we cannot read is not evidence of an installation either way — and it must not
-            // bring down the scan it is part of.
+            // An unreadable directory is not treated as an installation.
             result = false;
         }
 

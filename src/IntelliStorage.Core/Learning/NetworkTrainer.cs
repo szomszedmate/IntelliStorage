@@ -1,18 +1,15 @@
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>Training data as numbers: one input vector, label (1 = would delete) and sampling weight per example.</summary>
+// Training data as numbers: one input vector, label (1 = would delete) and sampling weight per example.
 public sealed record Dataset(double[][] Inputs, double[] Labels, double[] SamplingWeights)
 {
     public int Count => Inputs.Length;
 
-    /// <summary>Features are computed at the moment the user decided, so a stored example always gives the same vector.</summary>
+    // Features are computed at the moment the user decided, so a stored example always gives the same vector.
     public static Dataset FromExamples(IEnumerable<TrainingExample> examples) =>
         FromExamples(examples, FileFeatureSpace.Instance);
 
-    /// <param name="map">
-    /// The feature map to apply. It must already be fitted — on a label-derived feature set, fitting it on
-    /// the examples being converted here would put their own labels into their own inputs.
-    /// </param>
+    // Converts examples to a dataset with an already fitted feature map.
     public static Dataset FromExamples(IEnumerable<TrainingExample> examples, IFeatureMap map)
     {
         var list = examples.ToList();
@@ -32,25 +29,24 @@ public sealed record TrainingOptions
 
     public double LearningRate { get; init; } = 0.01;
 
-    /// <summary>Weight decay. With only a few dozen labels it is the main protection against memorizing noise.</summary>
+    // Weight decay. With only a few dozen labels it is the main protection against memorizing noise.
     public double L2 { get; init; } = 0.001;
 
     public int Seed { get; init; } = 42;
 
-    /// <summary>Most files are "keep": without this the network could score well by always answering "keep".</summary>
+    // Most files are "keep": without this the network could score well by always answering "keep".
     public bool BalanceClasses { get; init; } = true;
 
-    /// <summary>Also weight examples by how over/under-sampled their stratum was. Off by default.</summary>
+    // Also weight examples by how over/under-sampled their stratum was. Off by default.
     public bool UseSamplingWeights { get; init; } = false;
 
-    /// <summary>Stop when the objective has not improved by <see cref="MinImprovement"/> for this many epochs.</summary>
+    // Stop when the objective has not improved by MinImprovement for this many epochs.
     public int EarlyStopPatience { get; init; } = 100;
 
     public double MinImprovement { get; init; } = 1e-7;
 }
 
-/// <param name="FinalLoss">Weighted cross-entropy plus the weight-decay term, the quantity being minimised.</param>
-/// <param name="Accuracy">Share of training examples classified correctly at a 0.5 threshold.</param>
+// Epochs run, final loss and training accuracy.
 public sealed record TrainingReport(int Epochs, double FinalLoss, double Accuracy);
 
 public sealed record TrainingReadinessResult(bool IsReady, string Message);
@@ -60,7 +56,7 @@ public static class TrainingReadiness
     public const int MinTotal = 20;
     public const int MinPerClass = 5;
 
-    /// <summary>A network trained on a handful of labels (or only one kind) would be noise.</summary>
+    // A network trained on a handful of labels (or only one kind) would be noise.
     public static TrainingReadinessResult Check(IReadOnlyCollection<TrainingExample> examples)
     {
         var delete = examples.Count(e => e.WouldDelete);
@@ -76,12 +72,12 @@ public static class TrainingReadiness
     }
 }
 
-/// <summary>Full-batch training with Adam on a weighted binary cross-entropy loss.</summary>
+// Full-batch training with Adam on a weighted binary cross-entropy loss.
 public static class NetworkTrainer
 {
     private const double Epsilon = 1e-12;
 
-    /// <exception cref="InvalidOperationException">No data, only one class present, or the training diverged.</exception>
+    // Throws InvalidOperationException when: no data, only one class present, or the training diverged.
     public static (NeuralNetwork Network, TrainingReport Report) Train(Dataset data, TrainingOptions? options = null)
     {
         options ??= new TrainingOptions();
@@ -183,10 +179,7 @@ public static class NetworkTrainer
         return weights;
     }
 
-    /// <summary>
-    /// Objective = weighted mean cross-entropy + (l2 / 2) * sum of squared weights.
-    /// Fills the gradients by back-propagation and returns the objective.
-    /// </summary>
+    // Computes the regularized loss and fills the gradients by backpropagation.
     internal static double ComputeLossAndGradients(
         NeuralNetwork network,
         Dataset data,

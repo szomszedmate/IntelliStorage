@@ -2,12 +2,7 @@ using IntelliStorage.Core.Models;
 
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>
-/// Turns <see cref="FileFacts"/> into the numeric vector the network consumes.
-/// Deliberately small (~15 numbers, all scaled to roughly 0..1): with a single user's labels,
-/// more features would mostly let the network memorize noise.
-/// The Duplicate flag is intentionally not a feature in this version.
-/// </summary>
+// Turns FileFacts into the network's numeric input vector.
 public static class FeatureExtractor
 {
     private const double MaxLog10Size = 12;
@@ -37,7 +32,7 @@ public static class FeatureExtractor
 
     public static int FeatureCount => FeatureNames.Count;
 
-    /// <param name="referenceUtc">The moment "days since ..." is measured against (decision time when replaying a stored example).</param>
+    // referenceUtc: The moment "days since ..." is measured against (decision time when replaying a stored example).
     public static float[] Extract(FileFacts facts, DateTime referenceUtc)
     {
         var features = new float[FeatureCount];

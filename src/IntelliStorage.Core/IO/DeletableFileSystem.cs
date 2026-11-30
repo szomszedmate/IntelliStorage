@@ -3,38 +3,24 @@ using System.Runtime.Versioning;
 
 namespace IntelliStorage.Core.IO;
 
-/// <summary>
-/// The file-system operations a deletion needs, behind an interface so that the decision logic above it can
-/// be tested without putting real files at risk.
-/// </summary>
+// The file operations a deletion needs, behind an interface so the logic is testable.
 public interface IDeletableFileSystem
 {
     bool Exists(string path);
 
-    /// <summary>Whether another program is holding the file open in a way that forbids deleting it.</summary>
+    // Whether another program is holding the file open in a way that forbids deleting it.
     bool IsInUse(string path);
 
-    /// <summary>Moves the file to the Recycle Bin. Throws if it cannot.</summary>
+    // Moves the file to the Recycle Bin. Throws if it cannot.
     void SendToRecycleBin(string path);
 }
 
-/// <summary>
-/// The real file system, deleting to the Recycle Bin.
-///
-/// Never <see cref="File.Delete(string)"/>: a recommendation engine is allowed to be wrong, so every
-/// deletion it causes has to be reversible from outside the app as well as inside it.
-/// </summary>
+// The real file system; deletes to the Recycle Bin, never permanently.
 public sealed class WindowsDeletableFileSystem : IDeletableFileSystem
 {
     public bool Exists(string path) => File.Exists(path);
 
-    /// <summary>
-    /// Asks for the file exclusively and reports whether that was refused.
-    ///
-    /// This is advisory: a program can open the file in the moment between the question and the deletion.
-    /// It still catches the common case — the running program, the open document — and when it misses,
-    /// Windows refuses the deletion itself and the error is reported per file.
-    /// </summary>
+    // Tries to open the file exclusively; failure means another program has it open.
     public bool IsInUse(string path)
     {
         try
@@ -105,13 +91,7 @@ public sealed class WindowsDeletableFileSystem : IDeletableFileSystem
     private static extern int SHFileOperation(ref ShFileOpStruct lpFileOp);
 }
 
-/// <summary>
-/// Runs work on a single-threaded-apartment thread.
-///
-/// The shell call behind <see cref="WindowsDeletableFileSystem.SendToRecycleBin"/> is COM underneath, and
-/// COM wants an apartment it recognises. A thread-pool thread is not one, so a whole batch of deletions is
-/// run here instead — off the UI thread, but still somewhere the shell is happy to be called from.
-/// </summary>
+// Runs work on an STA thread, which the shell's Recycle Bin call requires.
 public static class StaThread
 {
     public static Task<T> RunAsync<T>(Func<T> work)

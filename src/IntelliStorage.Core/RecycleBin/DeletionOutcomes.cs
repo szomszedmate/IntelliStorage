@@ -5,33 +5,19 @@ using IntelliStorage.Core.Learning;
 
 namespace IntelliStorage.Core.RecycleBin;
 
-/// <summary>
-/// A deletion the user made themselves, paired with what the model had said about the file beforehand.
-/// </summary>
-/// <param name="Prediction">P(delete) recorded at a scan that happened before <paramref name="DeletedAtUtc"/>.</param>
+// A deletion by the user, with the prediction made before it.
 public sealed record DeletionOutcome(string Path, DateTime DeletedAtUtc, double Prediction)
 {
     public bool WasPredicted => DeletionPredictor.IsDelete(Prediction);
 }
 
-/// <param name="Scored">Deletions matched to a prediction that predated them.</param>
-/// <param name="Unscored">Deletions that could not be judged: never scanned, no model at the time, or scanned only afterwards.</param>
+// Deletions matched to an earlier prediction, plus the count that could not be scored.
 public sealed record DeletionMatchResult(IReadOnlyList<DeletionOutcome> Scored, int Unscored);
 
-/// <summary>
-/// Pairs what is in the Recycle Bin with the predictions recorded before those files were deleted.
-///
-/// The one rule that makes the result worth anything: a prediction only counts if the scan that produced it
-/// happened <em>before</em> the deletion. Scoring a file against a guess made afterwards would be the same
-/// mistake as letting a held-out label into the training inputs — the number would look good and mean nothing.
-/// </summary>
+// Matches Recycle Bin entries with predictions made before the deletion.
 public static class DeletionMatcher
 {
-    /// <param name="selfDeleted">
-    /// Paths IntelliStorage deleted itself, upper-cased (see <see cref="AppDeletionLog"/>). Excluded
-    /// outright: they were deleted on the model's own recommendation, so scoring them would measure the
-    /// model against itself.
-    /// </param>
+    // Matches the deletions; paths the app deleted itself are skipped.
     public static DeletionMatchResult Match(
         IReadOnlyList<RecycleBinEntry> entries,
         IReadOnlyDictionary<string, ScanSnapshot> snapshots,
@@ -73,14 +59,10 @@ public static class DeletionMatcher
     }
 }
 
-/// <summary>
-/// How much of the user's real deleting the model had already anticipated. This is a one-sided measure on
-/// purpose: the bin shows deletions and nothing else, so it says how many deletions were foreseen and
-/// cannot say anything about files the user chose to keep.
-/// </summary>
+// How many of the user's deletions the model had predicted.
 public sealed record DeletionAccuracy(int Count, int Predicted)
 {
-    /// <summary>Below this many observed deletions a percentage would say more about luck than about the model.</summary>
+    // Below this many observed deletions a percentage would say more about luck than about the model.
     public const int MinDeletions = 10;
 
     public bool HasEnoughData => Count >= MinDeletions;
@@ -102,12 +84,7 @@ public sealed record DeletionAccuracy(int Count, int Predicted)
     }
 }
 
-/// <summary>
-/// The durable record of observed deletions.
-///
-/// The Recycle Bin is only a source of events: emptying it, or restoring a file, erases what was there. The
-/// outcomes are therefore appended to a log of their own, so the measurement survives both.
-/// </summary>
+// The durable log of observed deletions, kept even if the bin is emptied.
 public sealed class DeletionOutcomeStore
 {
     private readonly object _lock = new();

@@ -2,20 +2,19 @@ using System.Text;
 
 namespace IntelliStorage.Core.IO;
 
-/// <summary>Appends text to a line-based log file in a way that survives an earlier interrupted write.</summary>
+// Appends text to a line-based log file in a way that survives an earlier interrupted write.
 internal static class AppendOnlyText
 {
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    /// <param name="text">One or more complete lines, each ending with a newline.</param>
+    // text: One or more complete lines, each ending with a newline.
     public static void Append(string path, string text)
     {
         var bytes = Utf8WithoutBom.GetBytes(text);
 
         using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
 
-        // An interrupted earlier write can leave a last line without a newline. Starting a new record
-        // right after it would glue the two together and lose the new, valid one as well.
+        // An interrupted write can leave the last line unterminated, so add the missing newline first.
         if (stream.Length > 0)
         {
             stream.Seek(-1, SeekOrigin.End);

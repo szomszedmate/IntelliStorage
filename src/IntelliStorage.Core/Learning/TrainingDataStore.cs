@@ -4,10 +4,7 @@ using IntelliStorage.Core.IO;
 
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>
-/// Append-only store of <see cref="TrainingExample"/>s, one JSON object per line (JSONL).
-/// Append-only keeps it crash-tolerant: at worst the last line is truncated, and unreadable lines are skipped.
-/// </summary>
+// Append-only JSON Lines store of the user's answers.
 public sealed class TrainingDataStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()

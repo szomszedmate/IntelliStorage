@@ -2,18 +2,12 @@ using System.Text.Json;
 
 namespace IntelliStorage.Core.Analysis;
 
-/// <summary>
-/// Reads and writes <see cref="AnalysisOptions"/> as a small JSON file.
-///
-/// The thresholds are judgement calls, not findings: 500 MB and 180 days are reasonable defaults and
-/// nothing more. Keeping them editable, and saying so, is the honest way to present a rule-based engine —
-/// a user whose disk or habits differ can move them instead of being told what counts as large.
-/// </summary>
+// Reads and writes the analysis thresholds as a small JSON file.
 public sealed class AnalysisOptionsStore(string filePath)
 {
     public string FilePath { get; } = filePath;
 
-    /// <summary>What was saved, or the defaults when the file is missing, unreadable or nonsensical.</summary>
+    // What was saved, or the defaults when the file is missing, unreadable or nonsensical.
     public AnalysisOptions Load()
     {
         try
@@ -47,10 +41,7 @@ public sealed class AnalysisOptionsStore(string filePath)
         File.WriteAllText(FilePath, JsonSerializer.Serialize(Sanitize(options)));
     }
 
-    /// <summary>
-    /// Keeps a hand-edited or half-written file from producing rules that flag everything. A zero-byte
-    /// threshold would make every file large; a zero-day one would make every file stale.
-    /// </summary>
+    // Clamps nonsensical values, so a damaged file cannot make every file match.
     private static AnalysisOptions Sanitize(AnalysisOptions options) => new()
     {
         LargeFileThresholdBytes = Math.Max(1, options.LargeFileThresholdBytes),

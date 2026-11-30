@@ -63,8 +63,7 @@ public class AnalysisOptionsStoreTests : IDisposable
     [InlineData(-1)]
     public void AThresholdOfZeroOrLessIsRefused(long threshold)
     {
-        // A zero-byte threshold would make every file large; a zero-day one would make every file stale,
-        // and the rules would recommend deleting the disk.
+        // Zero thresholds would flag every file, so they are clamped.
         Directory.CreateDirectory(_directory);
         File.WriteAllText(
             FilePath,

@@ -5,14 +5,7 @@ namespace IntelliStorage.Core.Recommendations;
 
 public sealed class RecommendationEngine
 {
-    /// <param name="duplicateGroups">
-    /// The groups behind <see cref="ScanCategory.Duplicate"/>. Without them a duplicate can only be judged
-    /// one file at a time, which cannot tell the copy to keep from the copies to delete; pass them.
-    /// </param>
-    /// <param name="protectedPaths">
-    /// Used to spot a duplicate whose twin belongs to an installed program. Optional, but a duplicate group
-    /// is judged more cautiously when it is missing.
-    /// </param>
+    // Builds the recommendations; pass the duplicate groups so one copy is kept.
     public IReadOnlyList<Recommendation> Recommend(
         IEnumerable<AnalyzedFile> files,
         IReadOnlyList<DuplicateGroup>? duplicateGroups = null,
@@ -31,15 +24,7 @@ public sealed class RecommendationEngine
 
     private sealed record DuplicateVerdict(RecommendationAction Action, string Reason);
 
-    /// <summary>
-    /// Decides each duplicate group as a group, before any single file is looked at.
-    ///
-    /// Two things can only be decided here. That one copy survives: recommending every copy for deletion
-    /// and leaving it to the user to untick one is how identical content becomes no content. And that a
-    /// group reaching into a program's own folder is left alone — a runtime DLL shipped by two programs is
-    /// genuinely byte-identical, and genuinely needed twice, so "a copy exists elsewhere" is not a reason
-    /// to delete either one.
-    /// </summary>
+    // Decides each duplicate group as a whole: keep one copy, or review all if one is protected.
     private static Dictionary<string, DuplicateVerdict> PlanDuplicates(
         IReadOnlyList<DuplicateGroup>? duplicateGroups,
         ProtectedPaths? protectedPaths)
@@ -90,11 +75,7 @@ public sealed class RecommendationEngine
         return plan;
     }
 
-    /// <summary>
-    /// Which copy survives. A file that came from the web is the better one to lose, because it can be
-    /// fetched again; after that the oldest copy wins, on the assumption that the later ones were copied
-    /// from it. The path is the final tie-break, so the same scan always produces the same answer.
-    /// </summary>
+    // Picks the copy to keep: not downloaded, then oldest, then shortest path.
     private static FileEntry ChooseKeeper(IReadOnlyList<FileEntry> files) => files
         .OrderBy(f => f.DownloadSourceUrl is null ? 0 : 1)
         .ThenBy(f => f.LastWriteTimeUtc)
@@ -112,8 +93,7 @@ public sealed class RecommendationEngine
         if (duplicatePlan.TryGetValue(file.Entry.FullPath, out var verdict))
             return new Recommendation(file, verdict.Action, verdict.Reason);
 
-        // Flagged as a duplicate, but the groups were not supplied, so there is no way to tell which copy
-        // this is. Reviewing it is the most that can honestly be said.
+        // A duplicate without its group can only be reviewed.
         if (categories.HasFlag(ScanCategory.Duplicate))
             return new Recommendation(file, RecommendationAction.Review, "Duplicate file, identical content already exists elsewhere.");
 
@@ -125,9 +105,7 @@ public sealed class RecommendationEngine
         if (categories.HasFlag(ScanCategory.Temp))
             return new Recommendation(file, RecommendationAction.Review, "Temporary/cache file, review recommended before deletion.");
 
-        // Large, from the web, and untouched for months: the download can be repeated, so this is the one
-        // case where size alone justifies deletion. Checked before the archive rule, which would otherwise
-        // swallow it.
+        // Large, downloaded and stale: it can be downloaded again, so delete.
         if (categories.HasFlag(ScanCategory.Downloaded) &&
             categories.HasFlag(ScanCategory.LargeFile) &&
             categories.HasFlag(ScanCategory.StaleFile))
@@ -135,8 +113,7 @@ public sealed class RecommendationEngine
             return new Recommendation(file, RecommendationAction.Delete, "Large file from the web, not opened in a long time — it can be downloaded again.");
         }
 
-        // Large and from the web, but recently used: downloadable again, which is not a reason to take it
-        // away from someone who is using it.
+        // Large and downloaded but recently used: review.
         if (categories.HasFlag(ScanCategory.Downloaded) && categories.HasFlag(ScanCategory.LargeFile))
             return new Recommendation(file, RecommendationAction.Review, "Large file from the web — downloadable again, but recently used.");
 

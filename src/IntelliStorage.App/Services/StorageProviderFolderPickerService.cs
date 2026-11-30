@@ -34,18 +34,7 @@ public sealed class StorageProviderFolderPickerService(Window owner) : IFolderPi
         return path;
     }
 
-    /// <summary>
-    /// The folder's path on this machine, or null if it has none.
-    /// </summary>
-    /// <remarks>
-    /// Picking a whole drive used to fail here. <see cref="Uri.LocalPath"/> throws for a relative URI, and
-    /// that is what the Windows dialog hands back for a drive root — so selecting <c>D:\</c>, the most
-    /// obvious thing to do with a disk cleanup tool, reported "cannot select a whole disk".
-    ///
-    /// <c>TryGetLocalPath</c> is the asking-politely version and handles the drive root. The fallbacks
-    /// below cover the rest: a path that only arrives as a URI, and the drive root's own quirk of naming
-    /// itself with the volume label rather than the letter.
-    /// </remarks>
+    // The folder's local path, or null if it has none.
     private static string? LocalPathOf(IStorageFolder folder)
     {
         var path = folder.TryGetLocalPath();

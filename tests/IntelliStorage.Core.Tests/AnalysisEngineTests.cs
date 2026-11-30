@@ -1,5 +1,6 @@
 using IntelliStorage.Core.Analysis;
 using IntelliStorage.Core.Models;
+using IntelliStorage.Core.Recommendations;
 
 namespace IntelliStorage.Core.Tests;
 
@@ -68,6 +69,30 @@ public class AnalysisEngineTests
         var result = engine.Analyze(new[] { entryA, entryB }, duplicateGroups);
 
         Assert.All(result, r => Assert.True(r.Categories.HasFlag(ScanCategory.Duplicate)));
+    }
+
+    [Fact]
+    public void Analyze_FlagsFileWithDownloadSourceAsDownloaded()
+    {
+        var entry = MakeEntry(@"C:\data\setup.zip", 100, 1) with { DownloadSourceUrl = "https://example.com/setup.zip" };
+        var engine = new AnalysisEngine();
+
+        var result = engine.Analyze(new[] { entry });
+
+        Assert.Equal(ScanCategory.Downloaded, result[0].Categories);
+    }
+
+    // Goes through both engines: the rule was once tested with a hand-set flag that the analysis never produced.
+    [Fact]
+    public void Analyze_LargeStaleDownload_IsRecommendedForDeletion()
+    {
+        var options = new AnalysisOptions { LargeFileThresholdBytes = 1000, StaleFileThresholdDays = 30 };
+        var entry = MakeEntry(@"C:\data\image.iso", 2000, 60) with { DownloadSourceUrl = "https://example.com/image.iso" };
+
+        var analyzed = new AnalysisEngine(options).Analyze(new[] { entry });
+        var recommendations = new RecommendationEngine().Recommend(analyzed);
+
+        Assert.Equal(RecommendationAction.Delete, recommendations[0].Action);
     }
 
     [Fact]

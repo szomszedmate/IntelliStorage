@@ -262,8 +262,7 @@ public class PredictionAndAgreementTests
             Assert.Contains("Cross-validated accuracy", result.Message);
             Assert.Contains("would score", result.Message);
 
-            // What was saved is what a fresh start would load: the neighbourhood features are refitted
-            // from the stored answers, so the reloaded predictor has to agree to the digit.
+            // A reloaded predictor refits the same features, so its predictions must match exactly.
             var loaded = DeletionPredictor.TryLoad(path, examples, out var problem);
             Assert.Null(problem);
             Assert.NotNull(loaded);

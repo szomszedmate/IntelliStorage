@@ -5,11 +5,7 @@ using System.Runtime.Versioning;
 
 namespace IntelliStorage.App.Services;
 
-/// <summary>
-/// Shows a file in Windows Explorer. The first call opens a window; later calls reuse that same
-/// window (navigate + select) instead of piling up new ones. Only a window this app opened itself
-/// is ever reused, never one the user opened.
-/// </summary>
+// Shows a file in Windows Explorer.
 public static class ExplorerLauncher
 {
     private const int ReadyStateComplete = 4;
@@ -18,7 +14,7 @@ public static class ExplorerLauncher
 
     private static long _ownedWindowHandle;
 
-    /// <summary>Returns an error message, or null on success.</summary>
+    // Returns an error message, or null on success.
     public static async Task<string?> ShowFileAsync(string filePath)
     {
         var folder = Path.GetDirectoryName(filePath);
@@ -177,8 +173,7 @@ public static class ExplorerLauncher
 
     private static async Task WaitUntilShowingAsync(dynamic window, string folder)
     {
-        // Navigate2 is asynchronous, and the old page still reports "complete" for a moment,
-        // so wait for the new location AND a finished load.
+        // Navigate2 is asynchronous, so wait until both the location and the load have changed.
         for (var attempt = 0; attempt < 30; attempt++)
         {
             try

@@ -2,15 +2,7 @@ using IntelliStorage.Core.IO;
 
 namespace IntelliStorage.Core.RecycleBin;
 
-/// <summary>
-/// The paths IntelliStorage itself moved to the Recycle Bin.
-///
-/// The model's accuracy is measured from the bin: a file found there is a deletion the user made, scored
-/// against the prediction recorded before it. Deletions the app carried out on the model's own
-/// recommendation look identical in the bin, and counting those would let the model mark its own homework —
-/// it would score a near-perfect rate by recommending anything and having its own recommendations handed
-/// back to it. So they are written down here and excluded from the measurement.
-/// </summary>
+// Paths the app deleted itself, excluded from the model's measurement.
 public sealed class AppDeletionLog
 {
     private readonly object _lock = new();
@@ -36,13 +28,7 @@ public sealed class AppDeletionLog
             AppendOnlyText.Append(FilePath, lines);
     }
 
-    /// <summary>
-    /// Drops paths from the log, for files that were put back.
-    ///
-    /// Without this, undoing a deletion would leave the path excluded from the measurement for good: if the
-    /// user later deleted that file themselves, the one case the model most wants to learn from would be
-    /// thrown away as "ours". Rewrites the file, which is the one operation this log is not append-only for.
-    /// </summary>
+    // Removes restored paths from the log.
     public void Remove(IEnumerable<string> paths)
     {
         var dropped = new HashSet<string>(paths.Select(p => p.ToUpperInvariant()), StringComparer.Ordinal);
@@ -68,7 +54,7 @@ public sealed class AppDeletionLog
         }
     }
 
-    /// <summary>The logged paths, upper-cased, which is how <see cref="DeletionMatcher"/> compares them.</summary>
+    // The logged paths, upper-cased, which is how DeletionMatcher compares them.
     public IReadOnlyCollection<string> ReadAll()
     {
         lock (_lock)

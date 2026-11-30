@@ -31,7 +31,7 @@ public class RecycleBinRestorerTests : IDisposable
 
     private static readonly DateTime Deleted = new(2026, 10, 21, 9, 30, 0, DateTimeKind.Utc);
 
-    /// <summary>Writes the <c>$I</c>/<c>$R</c> pair Windows leaves behind for a recycled file.</summary>
+    // Writes the $I/$R pair Windows leaves behind for a recycled file.
     private string Recycle(string originalPath, string contents, string stem = "ABCDEF", DateTime? deletedAtUtc = null)
     {
         var extension = Path.GetExtension(originalPath);

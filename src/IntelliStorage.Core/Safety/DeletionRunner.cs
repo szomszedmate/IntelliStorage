@@ -4,23 +4,23 @@ namespace IntelliStorage.Core.Safety;
 
 public enum DeletionStatus
 {
-    /// <summary>Moved to the Recycle Bin.</summary>
+    // Moved to the Recycle Bin.
     Deleted,
 
-    /// <summary>Refused: the path is in a protected location.</summary>
+    // Refused: the path is in a protected location.
     Protected,
 
-    /// <summary>Already gone — deleted elsewhere, or moved since the scan.</summary>
+    // Already gone — deleted elsewhere, or moved since the scan.
     Missing,
 
-    /// <summary>Another program is holding the file open.</summary>
+    // Another program is holding the file open.
     InUse,
 
-    /// <summary>Attempted and refused by the file system.</summary>
+    // Attempted and refused by the file system.
     Failed,
 }
 
-/// <param name="Detail">Why, for everything other than <see cref="DeletionStatus.Deleted"/>.</param>
+// Detail: Why, for everything other than DeletionStatus.Deleted.
 public sealed record FileDeletionResult(string Path, DeletionStatus Status, string? Detail = null);
 
 public sealed record DeletionReport(IReadOnlyList<FileDeletionResult> Results)
@@ -36,7 +36,7 @@ public sealed record DeletionReport(IReadOnlyList<FileDeletionResult> Results)
         .Where(r => r.Status != DeletionStatus.Deleted)
         .ToList();
 
-    /// <summary>One line for the status bar: what happened, without hiding the parts that did not work.</summary>
+    // One line for the status bar: what happened, without hiding the parts that did not work.
     public string Summary()
     {
         if (Results.Count == 0)
@@ -59,15 +59,7 @@ public sealed record DeletionReport(IReadOnlyList<FileDeletionResult> Results)
     }
 }
 
-/// <summary>
-/// Carries out a deletion the user has confirmed, one file at a time.
-///
-/// Three things are deliberately not left to the caller. The protected-location check is repeated here,
-/// at the moment of deletion, because the marks were made earlier and the set of protected locations can
-/// change in between. A file another program is holding open is skipped rather than fought over. And one
-/// file failing never stops the rest: the report says what happened to every path, because the alternative
-/// is a user who cannot tell whether their disk was cleaned or half-cleaned.
-/// </summary>
+// Carries out a confirmed deletion file by file, with a per-file report.
 public sealed class DeletionRunner
 {
     private readonly ProtectedPaths _protectedPaths;

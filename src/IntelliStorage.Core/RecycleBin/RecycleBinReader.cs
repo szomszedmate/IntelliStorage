@@ -1,18 +1,11 @@
 namespace IntelliStorage.Core.RecycleBin;
 
-/// <summary>
-/// Lists what is in the Recycle Bin right now.
-///
-/// The bin is only a source of events, never the record: emptying it would erase the history, so observed
-/// deletions are written to a log of their own (see <c>DeletionOutcomeStore</c>). Reading is best-effort
-/// throughout — a drive can disappear, a folder can belong to another user, a <c>$I</c> file can be half
-/// written at the moment it is read — and none of that is worth an exception.
-/// </summary>
+// Lists the current user's Recycle Bin entries; reading is best-effort.
 public sealed class RecycleBinReader
 {
     private readonly IReadOnlyList<string> _directories;
 
-    /// <param name="directories">Folders holding <c>$I…</c> files. Defaults to this user's bin on every fixed drive.</param>
+    // directories: Folders holding $I… files. Defaults to this user's bin on every fixed drive.
     public RecycleBinReader(IReadOnlyList<string>? directories = null)
     {
         _directories = directories ?? DefaultDirectories();
@@ -23,10 +16,7 @@ public sealed class RecycleBinReader
     public IReadOnlyList<RecycleBinEntry> ReadAll() =>
         ReadItems().Select(item => item.Entry).ToList();
 
-    /// <summary>
-    /// The same contents, but with the two file paths behind each entry kept. Restoring needs them: the
-    /// <c>$R</c> half has to be moved back and the <c>$I</c> half deleted.
-    /// </summary>
+    // The bin entries together with their $I and $R file paths.
     public IReadOnlyList<RecycleBinItem> ReadItems()
     {
         var items = new List<RecycleBinItem>();
@@ -64,10 +54,7 @@ public sealed class RecycleBinReader
         }
     }
 
-    /// <summary>
-    /// This user's own bin folder on each fixed drive: <c>&lt;drive&gt;\$Recycle.Bin\&lt;SID&gt;</c>.
-    /// Other users' folders are deliberately left out — they are not readable, and not ours to look at.
-    /// </summary>
+    // This user's bin folder on each fixed drive.
     public static IReadOnlyList<string> DefaultDirectories(string? userSid = null)
     {
         userSid ??= CurrentUserSid();

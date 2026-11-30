@@ -4,10 +4,7 @@ using IntelliStorage.Core.Safety;
 
 namespace IntelliStorage.Core.Tests;
 
-/// <summary>
-/// The runner walks a real folder, but every deletion goes through a pretend file system — nothing in here
-/// deletes anything.
-/// </summary>
+// Walks a real folder, but deletes only through a fake file system.
 public class AiCleanupRunnerTests : IDisposable
 {
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("intellistorage-cleanup-");
@@ -51,7 +48,7 @@ public class AiCleanupRunnerTests : IDisposable
     private ProtectedPaths Protecting() =>
         new(new[] { new ProtectedRoot(_system, "the Windows system folder") });
 
-    /// <summary>Scores by extension, so a test can say exactly which files the network is sure about.</summary>
+    // Scores by extension, so a test can say exactly which files the network is sure about.
     private static double? ScoreByExtension(FileFacts facts, DateTime _) => facts.Extension.ToLowerInvariant() switch
     {
         ".tmp" => 0.95,
@@ -174,10 +171,7 @@ public class AiCleanupRunnerTests : IDisposable
             new CleanupPolicy(100)));
     }
 
-    /// <summary>
-    /// Reports on the calling thread. <see cref="Progress{T}"/> posts to a synchronisation context, which a
-    /// test does not have, so its callbacks would arrive after the assertions.
-    /// </summary>
+    // Reports progress synchronously on the calling thread.
     private sealed class SynchronousProgress<T> : IProgress<T>
     {
         public List<T> Reports { get; } = new();

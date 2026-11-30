@@ -1,25 +1,24 @@
 namespace IntelliStorage.Core.RecycleBin;
 
-/// <param name="InfoFilePath">The <c>$I…</c> half, holding the metadata.</param>
-/// <param name="DataFilePath">The <c>$R…</c> half, holding the contents.</param>
+// A recycled file: its $I and $R paths and its metadata.
 public sealed record RecycleBinItem(string InfoFilePath, string DataFilePath, RecycleBinEntry Entry);
 
 public enum RestoreStatus
 {
-    /// <summary>Moved back to where it was.</summary>
+    // Moved back to where it was.
     Restored,
 
-    /// <summary>Not in the Recycle Bin any more — emptied, or restored by hand already.</summary>
+    // Not in the Recycle Bin any more — emptied, or restored by hand already.
     NotInBin,
 
-    /// <summary>A file with that name exists again, so putting this one back would overwrite it.</summary>
+    // A file with that name exists again, so putting this one back would overwrite it.
     Occupied,
 
-    /// <summary>Attempted and refused by the file system.</summary>
+    // Attempted and refused by the file system.
     Failed,
 }
 
-/// <param name="Detail">Why, for everything other than <see cref="RestoreStatus.Restored"/>.</param>
+// Detail: Why, for everything other than RestoreStatus.Restored.
 public sealed record FileRestoreResult(string Path, RestoreStatus Status, string? Detail = null);
 
 public sealed record RestoreReport(IReadOnlyList<FileRestoreResult> Results)
@@ -56,17 +55,7 @@ public sealed record RestoreReport(IReadOnlyList<FileRestoreResult> Results)
     }
 }
 
-/// <summary>
-/// Puts recycled files back where they came from.
-///
-/// A recycled file is just the <c>$R…</c> half of a pair sitting in <c>$Recycle.Bin\&lt;SID&gt;</c>, with
-/// the <c>$I…</c> half recording where it came from. Restoring is therefore a move back plus deleting the
-/// metadata — the same thing Explorer's "Restore" does, which is why a file put back this way disappears
-/// from the bin properly instead of lingering as a half-pair.
-///
-/// Nothing here overwrites: if a file with that name exists again, the restore is skipped and reported. An
-/// undo that silently replaced newer work would be worse than no undo at all.
-/// </summary>
+// Moves recycled files back to their original paths, never overwriting.
 public sealed class RecycleBinRestorer
 {
     private readonly RecycleBinReader _reader;
@@ -76,7 +65,7 @@ public sealed class RecycleBinRestorer
         _reader = reader ?? new RecycleBinReader();
     }
 
-    /// <param name="originalPaths">Where the files lived before they were deleted.</param>
+    // originalPaths: Where the files lived before they were deleted.
     public RestoreReport Restore(IEnumerable<string> originalPaths)
     {
         var wanted = originalPaths.ToList();
@@ -125,10 +114,7 @@ public sealed class RecycleBinRestorer
         }
     }
 
-    /// <summary>
-    /// A leftover <c>$I</c> file is cosmetic — the bin shows an entry whose contents are gone — and far
-    /// less bad than reporting a successful restore as a failure.
-    /// </summary>
+    // A leftover $I file is harmless, so a failed delete is ignored.
     private static void TryDelete(string path)
     {
         try

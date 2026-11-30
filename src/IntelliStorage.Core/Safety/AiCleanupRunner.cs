@@ -6,7 +6,7 @@ using IntelliStorage.Core.Scanning;
 
 namespace IntelliStorage.Core.Safety;
 
-/// <param name="Phase">What it is doing, for a status line that would otherwise sit still for minutes.</param>
+// Phase: What it is doing, for a status line that would otherwise sit still for minutes.
 public sealed record AiCleanupProgress(
     string Phase,
     int FilesConsidered,
@@ -35,20 +35,7 @@ public sealed record AiCleanupReport(
     }
 }
 
-/// <summary>
-/// Deletes what the network is sure enough about, across a whole folder or drive, without asking per file.
-///
-/// This is the most destructive thing in the program, so it is built out of the parts that already refuse
-/// to do damage rather than beside them. Every deletion goes through <see cref="DeletionRunner"/>, which
-/// means the Recycle Bin and not <c>File.Delete</c>, the protected-location check at the moment of
-/// deletion, files another program holds open skipped, and a per-file account of what happened. The walk
-/// skips protected trees outright, so a file in them is never even scored.
-///
-/// Two things it deliberately does not do. It does not touch a file the model has no opinion about — a
-/// missing score is not a quiet "keep", it is a reason to leave the file alone. And it does not trust
-/// <see cref="CleanupPolicy"/> to have been set sensibly: at aggressivity 0 it deletes nothing, whatever
-/// the scores say.
-/// </summary>
+// Deletes everything the network is sure enough about, without asking per file.
 public sealed class AiCleanupRunner
 {
     private readonly ProtectedPaths _protectedPaths;
@@ -57,10 +44,7 @@ public sealed class AiCleanupRunner
     private readonly AnalysisOptions _analysisOptions;
     private readonly FileSystemScanner _scanner = new();
 
-    /// <param name="predict">
-    /// The network's P(delete) for a file, or null when it has no usable opinion. Normally
-    /// <see cref="DeletionPredictor.Predict"/>.
-    /// </param>
+    // Creates the runner; the predictor returns null when it has no opinion.
     public AiCleanupRunner(
         ProtectedPaths protectedPaths,
         IDeletableFileSystem fileSystem,
@@ -73,7 +57,7 @@ public sealed class AiCleanupRunner
         _analysisOptions = analysisOptions ?? new AnalysisOptions();
     }
 
-    /// <exception cref="DirectoryNotFoundException">The folder is not there.</exception>
+    // Throws DirectoryNotFoundException when: the folder is not there.
     public AiCleanupReport Run(
         string folder,
         CleanupPolicy policy,
@@ -98,8 +82,7 @@ public sealed class AiCleanupRunner
                     new Progress<ScanProgress>(p => progress?.Report(
                         new AiCleanupProgress("Scanning", p.FilesScanned, 0, 0, p.CurrentDirectory))),
                     cancellationToken,
-                    // Protected trees are pruned from the walk: nothing in them can be deleted, so scoring
-                    // them would only slow the run down and pad the counts.
+                    // Skip protected trees: nothing in them can be deleted.
                     new ScanOptions(
                         SkipDirectory: path => !_protectedPaths.AllowsDirectoryContents(path),
                         SkipFile: path => !_protectedPaths.Allows(path)))
@@ -137,10 +120,7 @@ public sealed class AiCleanupRunner
         return new AiCleanupReport(entries.Count, doomed.Count, deletion, cancelled);
     }
 
-    /// <summary>
-    /// One file at a time through <see cref="DeletionRunner"/>, so that stopping the run leaves a known
-    /// state: everything before the stop is in the Recycle Bin and reported, nothing after it was touched.
-    /// </summary>
+    // Deletes one file at a time, so stopping leaves a known state.
     private DeletionReport DeleteWithProgress(
         IReadOnlyList<string> paths,
         int considered,

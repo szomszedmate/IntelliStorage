@@ -79,8 +79,7 @@ public sealed class DuplicateFinder
         {
             if (File.GetAttributes(filePath).HasFlag(FileAttributes.Offline))
             {
-                // Cloud-only placeholder (e.g. OneDrive Files On-Demand) — hashing it would force a
-                // full download, so skip it instead of treating it as a duplicate candidate.
+                // Cloud-only placeholder (e.g. OneDrive): hashing would download it, so skip it.
                 return null;
             }
 

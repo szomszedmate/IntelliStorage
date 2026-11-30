@@ -1,22 +1,15 @@
 namespace IntelliStorage.Core.Learning;
 
-/// <param name="Count">Decisions in the window that had a network guess.</param>
-/// <param name="Agreed">How many of them matched the user's answer.</param>
-/// <param name="WeightedRate">Agreement corrected for the skewed (stratified) sampling, i.e. what it would be on a typical folder.</param>
-/// <param name="MajorityBaselineRate">What always answering the more common label would have scored on the same decisions.</param>
+// Recent agreement between the network and the user, with its majority baseline.
 public sealed record AgreementSnapshot(int Count, int Agreed, double WeightedRate, double MajorityBaselineRate)
 {
     public bool HasEnoughData => Count >= AgreementTracker.MinDecisions;
 
-    /// <summary>Agreement is only meaningful if it is clearly above what a trivial answer would have given.</summary>
+    // Agreement is only meaningful if it is clearly above what a trivial answer would have given.
     public bool BeatsBaseline => HasEnoughData && WeightedRate >= MajorityBaselineRate + 0.05;
 }
 
-/// <summary>
-/// How much the user has recently agreed with the network: the share of the last N decisions where the
-/// network's guess (made before the user answered) equals the user's answer.
-/// Counted from the saved examples, so it survives restarts and keeps following a retrained network.
-/// </summary>
+// Tracks how often the network's guess matched the user's last N answers.
 public sealed class AgreementTracker
 {
     public const int DefaultWindow = 50;
@@ -33,7 +26,7 @@ public sealed class AgreementTracker
         _windowSize = windowSize;
     }
 
-    /// <summary>Examples without a network guess (made before any model existed) are ignored.</summary>
+    // Examples without a network guess (made before any model existed) are ignored.
     public void Add(TrainingExample example)
     {
         if (example.ModelPrediction is not { } prediction)
@@ -75,7 +68,7 @@ public sealed class AgreementTracker
     }
 }
 
-/// <summary>The sentence shown after the user answered, revealing what the network had guessed.</summary>
+// The sentence shown after the user answered, revealing what the network had guessed.
 public static class DecisionFeedback
 {
     public static string Describe(TrainingExample example)

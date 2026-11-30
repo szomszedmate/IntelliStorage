@@ -5,9 +5,7 @@ namespace IntelliStorage.App;
 
 sealed class Program
 {
-    // Initialization code. Don't use any Avalonia, third-party APIs or any
-    // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
-    // yet and stuff might break.
+    // Avalonia is not initialized until AppMain, so do not use its APIs before that.
     [STAThread]
     public static void Main(string[] args)
     {
@@ -15,8 +13,7 @@ sealed class Program
         var seed = DemoDataSeeder.TryParse(args, AppContext.BaseDirectory, out var error);
         if (seed is not null)
         {
-            // This is a windowed application, so it has no console of its own: without borrowing the one
-            // it was started from, everything written below would go nowhere.
+            // A windowed app has no console, so borrow the parent's for the output below.
             ConsoleOutput.AttachToParent();
 
             if (error is not null)

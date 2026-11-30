@@ -1,0 +1,75 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+hide empty members
+
+interface IFeatureSpace {
+  FeatureNames
+  Fit(examples) : IFeatureMap
+}
+interface IFeatureMap {
+  FeatureNames
+  Extract(facts, referenceUtc) : double[]
+}
+class FileFeatureSpace
+class FolderFeatureSpace
+class FeatureExtractor <<static>>
+
+class NeuralNetwork {
+  Predict(input) : double
+  ToSnapshot()
+  FromSnapshot(snapshot)
+}
+class NetworkTrainer <<static>> {
+  Train(dataset, options)
+}
+class CrossValidator <<static>> {
+  Evaluate(examples, folds)
+}
+class ModelTrainer <<static>> {
+  TrainAndSave(examples, path, now)
+}
+class ModelStore <<static>> {
+  Save(path, model)
+  TryLoad(path, featureNames)
+}
+class DeletionPredictor {
+  Predict(facts, now) : double
+  WithFeatures(map)
+}
+class TrainingSession {
+  Decide(wouldDelete)
+  Skip()
+}
+class StratifiedSampler {
+  Next() : SampledFile
+}
+class TrainingDataStore {
+  Append(example)
+  ReadAll()
+}
+
+IFeatureSpace <|.. FileFeatureSpace
+IFeatureMap <|.. FileFeatureSpace
+IFeatureSpace <|.. FolderFeatureSpace
+FileFeatureSpace ..> FeatureExtractor
+FolderFeatureSpace ..> FileFeatureSpace
+
+TrainingSession --> StratifiedSampler
+TrainingSession --> TrainingDataStore
+
+ModelTrainer ..> CrossValidator
+ModelTrainer ..> NetworkTrainer
+ModelTrainer ..> ModelStore
+ModelTrainer ..> IFeatureSpace
+CrossValidator ..> NetworkTrainer
+NetworkTrainer ..> NeuralNetwork : létrehozza
+DeletionPredictor --> NeuralNetwork
+DeletionPredictor --> IFeatureMap
+
+note right of NeuralNetwork
+  19 -> 16 -> 8 -> 1
+  ReLU, ReLU, szigmoid
+  465 paraméter
+end note
+@enduml

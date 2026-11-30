@@ -8,7 +8,7 @@ public class RecycleBinInfoFileTests
 {
     private static readonly DateTime Deleted = new(2026, 10, 21, 9, 30, 0, DateTimeKind.Utc);
 
-    /// <summary>Builds a <c>$I</c> record the way Windows 8.1 and later write it.</summary>
+    // Builds a $I record the way Windows 8.1 and later write it.
     private static byte[] Version2(string path, long size, DateTime deletedAtUtc)
     {
         var characters = path.Length + 1; // the stored length counts the null terminator
@@ -23,7 +23,7 @@ public class RecycleBinInfoFileTests
         return bytes;
     }
 
-    /// <summary>Builds the older Vista-through-8.0 record, with its fixed 520-byte path buffer.</summary>
+    // Builds the older Vista-through-8.0 record, with its fixed 520-byte path buffer.
     private static byte[] Version1(string path, long size, DateTime deletedAtUtc)
     {
         var bytes = new byte[24 + 520];

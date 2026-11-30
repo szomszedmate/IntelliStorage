@@ -59,8 +59,7 @@ public class RecommendationEngineTests
     [Fact]
     public void ALargeStaleDownloadIsRecommendedForDeletion()
     {
-        // This rule used to be unreachable: the large-file branches above it returned first, so a file that
-        // could simply be downloaded again was recommended for archiving instead.
+        // This rule used to be unreachable behind the large-file rules.
         var file = Downloaded(ScanCategory.Downloaded | ScanCategory.LargeFile | ScanCategory.StaleFile);
 
         var recommendation = new RecommendationEngine().Recommend(new[] { file }).Single();
@@ -99,8 +98,7 @@ public class RecommendationEngineTests
     [Fact]
     public void OneCopyOfADuplicateIsAlwaysKept()
     {
-        // Recommending every copy for deletion and leaving the user to untick one is how identical content
-        // becomes no content.
+        // Exactly one copy must be kept, never all of them deleted.
         var result = RecommendDuplicates(new[]
         {
             Copy(@"D:\Photos\holiday.jpg"),
@@ -141,8 +139,7 @@ public class RecommendationEngineTests
     [Fact]
     public void ADuplicateSharedWithAnInstalledProgramIsNotDeletedAtAll()
     {
-        // The same runtime DLL shipped by two programs is genuinely byte-identical and genuinely needed
-        // twice, so "a copy exists elsewhere" says nothing about whether this one can go.
+        // Identical DLLs in two programs are both needed, so the group is only reviewed.
         var protectedPaths = new ProtectedPaths(new[]
         {
             new ProtectedRoot(@"C:\Program Files", "an installed program's folder"),

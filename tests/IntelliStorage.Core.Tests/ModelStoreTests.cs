@@ -10,7 +10,7 @@ public class ModelStoreTests
         new NeuralNetwork(inputSize ?? FeatureExtractor.FeatureCount, new[] { 6, 3 }, seed: 4),
         new ModelMetadata(featureNames ?? FeatureExtractor.FeatureNames, Now, ExampleCount: 42, TrainingLoss: 0.31, TrainingAccuracy: 0.9));
 
-    /// <summary>These tests are about the store itself, so they all expect the plain per-file feature set.</summary>
+    // These tests are about the store itself, so they all expect the plain per-file feature set.
     private static TrainedModel? Load(string path, out string? problem) =>
         ModelStore.TryLoad(path, FeatureExtractor.FeatureNames, out problem);
 

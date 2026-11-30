@@ -24,30 +24,20 @@ public partial class MainViewModel : ViewModelBase
     private readonly DuplicateFinder _duplicateFinder = new();
     private readonly RecommendationEngine _recommendationEngine = new();
 
-    /// <summary>Where the editable thresholds are kept between runs. Null until <see cref="Initialize"/>.</summary>
+    // Where the editable thresholds are kept between runs. Null until Initialize.
     private AnalysisOptionsStore? _optionsStore;
 
-    /// <summary>Cancels the scan in progress, if there is one.</summary>
+    // Cancels the scan in progress, if there is one.
     private CancellationTokenSource? _scanCancellation;
 
-    /// <summary>
-    /// The last deletion this app carried out, kept so it can be undone: the paths, and the rows they were
-    /// shown as, so that putting the files back also puts them back in the grid.
-    /// </summary>
-    /// <remarks>
-    /// Memory only, on purpose. The undo button is for the "that was the wrong button" moment; a deletion
-    /// from an earlier session is still in the Recycle Bin and belongs to Explorer, not to a button that
-    /// would have to survive a restart to be honest about what it is restoring.
-    ///
-    /// Paths and rows are kept apart because an AI cleanup run deletes files the grid never listed: those
-    /// have a path to put back but no row to put back into it.
-    /// </remarks>
+    // The last deletion's paths and rows, kept in memory for undo.
     private readonly List<string> _lastDeletionPaths = new();
 
     private readonly List<RecommendationRow> _lastDeletionRows = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AnalyzeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AiCleanupCommand))]
     private string? _selectedFolderPath;
 
     [ObservableProperty]
@@ -65,7 +55,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private int _totalFilesScanned;
 
-    /// <summary>How many files the network and the rules reach a different conclusion about.</summary>
+    // How many files the network and the rules reach a different conclusion about.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasAiDisagreements))]
     private int _aiDisagreementCount;
@@ -78,7 +68,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showDeleteConfirmation;
 
-    /// <summary>How many files the user has ticked, across the whole analysis and not just the visible part.</summary>
+    // How many files the user has ticked, across the whole analysis and not just the visible part.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DeleteConfirmationMessage))]
     [NotifyPropertyChangedFor(nameof(HasMarkedRows))]
@@ -88,7 +78,7 @@ public partial class MainViewModel : ViewModelBase
 
     public bool HasMarkedRows => MarkedCount > 0;
 
-    /// <summary>How many of the listed files sit somewhere the app refuses to delete from.</summary>
+    // How many of the listed files sit somewhere the app refuses to delete from.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProtectedRows))]
     private int _protectedCount;
@@ -99,23 +89,16 @@ public partial class MainViewModel : ViewModelBase
 
     public IEnumerable<RecommendationRow> MarkedRows => _allRows.Where(r => r.IsMarked);
 
-    /// <summary>
-    /// The recommendations "Select items" can tick in bulk.
-    ///
-    /// <see cref="RecommendationAction.Archive"/> is deliberately missing. Ticking is ticking for deletion,
-    /// and nothing archives yet, so offering it here would have meant one click to delete exactly the files
-    /// the rules said to keep for later — the opposite of the advice next to them. The recommendation itself
-    /// stays: it is worth telling the user which large files are worth moving off the disk by hand.
-    /// </summary>
+    // Recommendations "Select items" can mark; Archive is left out on purpose.
     public ObservableCollection<RecommendationAction> Actions { get; } = new(
         Enum.GetValues<RecommendationAction>().Where(action => action != RecommendationAction.Archive));
 
-    /// <summary>True while a scan is running, which is the only time cancelling it means anything.</summary>
+    // True while a scan is running, which is the only time cancelling it means anything.
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelScanCommand))]
     private bool _isScanRunning;
 
-    /// <summary>True when the last deletion of this session can still be put back.</summary>
+    // True when the last deletion of this session can still be put back.
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UndoDeletionCommand))]
     [NotifyPropertyChangedFor(nameof(HasUndoableDeletion))]
@@ -130,9 +113,7 @@ public partial class MainViewModel : ViewModelBase
 
     // ----- unattended AI cleanup -----
 
-    /// <summary>
-    /// How sure the network has to be before the unattended cleanup deletes a file. 0 deletes nothing.
-    /// </summary>
+    // How sure the network must be before AI cleanup deletes a file; 0 deletes nothing.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AggressivityDescription))]
     [NotifyPropertyChangedFor(nameof(AggressivityDisplay))]
@@ -141,7 +122,7 @@ public partial class MainViewModel : ViewModelBase
 
     private CleanupPolicy CleanupPolicy => new(Aggressivity);
 
-    /// <summary>The dial in words, because "aggressivity: 70" on its own tells the user nothing.</summary>
+    // The dial in words, because "aggressivity: 70" on its own tells the user nothing.
     public string AggressivityDescription => CleanupPolicy.Describe();
 
     public string AggressivityDisplay => Aggressivity.ToString("0");
@@ -153,37 +134,37 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private bool _showAiCleanupConfirmation;
 
-    /// <summary>True while the cleanup is running, which is the only time stopping it means anything.</summary>
+    // True while the cleanup is running, which is the only time stopping it means anything.
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelAiCleanupCommand))]
     [NotifyCanExecuteChangedFor(nameof(AiCleanupCommand))]
     [NotifyPropertyChangedFor(nameof(IsWorking))]
     private bool _isCleanupRunning;
 
-    /// <summary>Progress of the run, on a line of its own: for minutes at a time it is the only sign of life.</summary>
+    // Progress of the run, on a line of its own: for minutes at a time it is the only sign of life.
     [ObservableProperty]
     private string _cleanupProgress = string.Empty;
 
     private CancellationTokenSource? _cleanupCancellation;
 
-    /// <summary>Busy with anything, which is what the progress bar should follow.</summary>
+    // Busy with anything, which is what the progress bar should follow.
     public bool IsWorking => IsBusy || IsCleanupRunning;
 
     // ----- the analysis rules, editable because they are judgement calls and not findings -----
 
-    /// <summary>Size from which a file counts as large, in megabytes.</summary>
+    // Size from which a file counts as large, in megabytes.
     [ObservableProperty]
     private decimal _largeFileThresholdMb = 500;
 
-    /// <summary>Days without being opened after which a file counts as stale.</summary>
+    // Days without being opened after which a file counts as stale.
     [ObservableProperty]
     private decimal _staleFileThresholdDays = 180;
 
-    /// <summary>The temp and cache path fragments, one per line, as the text box shows them.</summary>
+    // The temp and cache path fragments, one per line, as the text box shows them.
     [ObservableProperty]
     private string _tempPathFragments = string.Empty;
 
-    /// <summary>Set while the saved settings are being loaded, so loading them does not save them back.</summary>
+    // Set while the saved settings are being loaded, so loading them does not save them back.
     private bool _isLoadingOptions;
 
     partial void OnLargeFileThresholdMbChanged(decimal value) => SaveOptions();
@@ -192,24 +173,17 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnTempPathFragmentsChanged(string value) => SaveOptions();
 
-    /// <summary>Filters <see cref="Results"/> down to the rows whose file name contains it.</summary>
+    // Filters Results down to the rows whose file name contains it.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsFiltered))]
     private string? _searchText;
 
     public bool IsFiltered => !string.IsNullOrWhiteSpace(SearchText);
 
-    /// <summary>Every row of the last analysis, including the ones the search box currently hides.</summary>
+    // Every row of the last analysis, including the ones the search box currently hides.
     private readonly List<RecommendationRow> _allRows = new();
 
-    /// <summary>
-    /// The rows the grid shows: the last analysis as narrowed down by the search box.
-    /// </summary>
-    /// <remarks>
-    /// Replaced wholesale on every filter change rather than cleared and refilled. Refilling raises one
-    /// collection-changed event per row, which a scan of tens of thousands of files turns into a visible
-    /// stutter on each keystroke; swapping the collection is a single notification.
-    /// </remarks>
+    // The rows shown in the grid, filtered by the search box.
     [ObservableProperty]
     private ObservableCollection<RecommendationRow> _results = new();
 
@@ -221,15 +195,7 @@ public partial class MainViewModel : ViewModelBase
         string.IsNullOrWhiteSpace(SearchText) ||
         row.FileName.Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>
-    /// The marks live on the rows, so they survive sorting and searching. The count is kept here because the
-    /// toolbar and the confirmation need it, and because a row hidden by the search box still counts.
-    /// </summary>
-    /// <remarks>
-    /// Counted by increment, not by re-counting the list: marking a whole category can touch thousands of
-    /// rows, and a re-count per row would make that quadratic. The event only fires on a real change, so the
-    /// running total stays exact.
-    /// </remarks>
+    // Keeps the marked count in step with the rows' marks.
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(RecommendationRow.IsMarked) && sender is RecommendationRow row)
@@ -246,9 +212,7 @@ public partial class MainViewModel : ViewModelBase
         MarkedCount = 0;
         ProtectedCount = 0;
 
-        // A new analysis replaces the picture the undo button belongs to: putting rows from an earlier run
-        // back into a fresh grid would show files that this analysis never looked at. The files themselves
-        // are still in the Recycle Bin, so nothing becomes unrecoverable here.
+        // A new analysis drops the undo state; the files stay in the Recycle Bin.
         _lastDeletionPaths.Clear();
         _lastDeletionRows.Clear();
         UndoableDeletionCount = 0;
@@ -267,17 +231,18 @@ public partial class MainViewModel : ViewModelBase
         Ai = new AiViewModel(folderPicker, _scans);
 
         // Both tabs scan, only one at a time may, so each tab's buttons have to react to the other's.
-        _scans.PropertyChanged += (_, _) => AnalyzeCommand.NotifyCanExecuteChanged();
+        _scans.PropertyChanged += (_, _) =>
+        {
+            AnalyzeCommand.NotifyCanExecuteChanged();
+            AiCleanupCommand.NotifyCanExecuteChanged();
+        };
 
         TempPathFragments = FragmentsToText(new AnalysisOptions().KnownTempPathFragments);
     }
 
     public AiViewModel Ai { get; }
 
-    /// <summary>
-    /// Loads the saved settings. Separate from the constructor so that the XAML previewer and the tests can
-    /// create the view model without touching the disk.
-    /// </summary>
+    // Loads the saved settings; kept out of the constructor so previews and tests skip the disk.
     public void Initialize()
     {
         _optionsStore = new AnalysisOptionsStore(AiLocations.GetAnalysisSettingsFilePath(AppContext.BaseDirectory));
@@ -299,7 +264,7 @@ public partial class MainViewModel : ViewModelBase
         Ai.Initialize();
     }
 
-    /// <summary>The thresholds as the analysis takes them, built from what is in the boxes right now.</summary>
+    // The thresholds as the analysis takes them, built from what is in the boxes right now.
     private AnalysisOptions CurrentAnalysisOptions() => new()
     {
         LargeFileThresholdBytes = (long)Math.Max(1, LargeFileThresholdMb * 1024 * 1024),
@@ -346,10 +311,7 @@ public partial class MainViewModel : ViewModelBase
             SelectedFolderPath = folder;
     }
 
-    /// <summary>
-    /// The locations deletion is refused for. Built fresh each time, because the AI data directory is part
-    /// of it and can be moved while the app runs.
-    /// </summary>
+    // The protected locations, rebuilt each time because the data directory can move.
     private ProtectedPaths CreateProtectedPaths() =>
         ProtectedPaths.ForThisMachine(AppContext.BaseDirectory, Ai.DataDirectory);
 
@@ -361,13 +323,7 @@ public partial class MainViewModel : ViewModelBase
             StatusText = $"Could not open folder: {error}";
     }
 
-    /// <summary>
-    /// Ticks every visible file the chosen recommendation applies to, on top of whatever is already ticked.
-    ///
-    /// Deliberately the visible rows only: a search in progress means the user is looking at a subset, and
-    /// the confirmation can show a count but not a file list, so marking must not reach behind the filter.
-    /// Protected files refuse the mark themselves (see <see cref="RecommendationRow.IsMarked"/>).
-    /// </summary>
+    // Marks every visible, unprotected file with the chosen recommendation.
     [RelayCommand]
     private void MarkSelected()
     {
@@ -405,12 +361,7 @@ public partial class MainViewModel : ViewModelBase
         ShowDeleteConfirmation = true;
     }
 
-    /// <summary>
-    /// Moves the marked files to the Recycle Bin.
-    ///
-    /// Never <c>File.Delete</c>: the recommendation behind a mark can be wrong, so the deletion has to stay
-    /// reversible — from the bin by hand today, and from inside the app once undo is built.
-    /// </summary>
+    // Moves the marked files to the Recycle Bin.
     [RelayCommand]
     private async Task ConfirmDeleteAsync()
     {
@@ -420,8 +371,7 @@ public partial class MainViewModel : ViewModelBase
         if (paths.Count == 0)
             return;
 
-        // Built fresh and checked again here, not just when the mark was made: the data directory can be
-        // moved on the AI tab mid-session, and a path that became protected since must still be safe.
+        // Re-check protection at deletion time: it may have changed since the files were marked.
         var runner = new DeletionRunner(CreateProtectedPaths(), new WindowsDeletableFileSystem());
         var dataDirectory = Ai.DataDirectory;
 
@@ -435,9 +385,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 var result = runner.Run(paths);
 
-                // Kept out of the Recycle Bin measurement: AiViewModel watches the bin to see which
-                // deletions the model had predicted, and these came from that same model. Written before
-                // the UI is updated, so a crash in between cannot leave them to be counted as the user's.
+                // Log the app's own deletions, so the model is not scored against them.
                 if (result.DeletedCount > 0)
                     new AppDeletionLog(dataDirectory).Append(result.DeletedPaths, DateTime.UtcNow);
 
@@ -461,11 +409,7 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Drops the rows whose files are gone and returns them, so they can be put back if the deletion is
-    /// undone. The ones that were skipped stay marked on purpose, so a retry after closing the program that
-    /// held a file open does not need the marking done again.
-    /// </summary>
+    // Removes the rows of deleted files and returns them for undo.
     private List<RecommendationRow> RemoveRows(IReadOnlyList<string> paths)
     {
         var removed = new List<RecommendationRow>();
@@ -501,14 +445,7 @@ public partial class MainViewModel : ViewModelBase
         UndoableDeletionCount = _lastDeletionPaths.Count;
     }
 
-    /// <summary>
-    /// Puts the last deletion back: the files from the Recycle Bin, and the rows into the grid.
-    ///
-    /// Nothing is overwritten — a file that exists again at the old path is reported and left alone. The
-    /// restored paths are also dropped from <see cref="AppDeletionLog"/>: they are not deletions any more,
-    /// and leaving them there would exclude them from the model's measurement for good, including the next
-    /// time the user deletes them for real.
-    /// </summary>
+    // Restores the last deletion: files from the Recycle Bin, rows into the grid.
     [RelayCommand(CanExecute = nameof(HasUndoableDeletion))]
     private async Task UndoDeletionAsync()
     {
@@ -616,8 +553,7 @@ public partial class MainViewModel : ViewModelBase
                 .OrderByDescending(r => r.File.Entry.SizeBytes)
                 .ToList();
 
-            // The network's opinion is advisory: it gets its own columns and never changes the rule-based
-            // action that marking and deleting work from. One forward pass per file, so off the UI thread.
+            // The network's opinion is advisory and gets its own columns.
             StatusText = "Asking the network...";
             var now = DateTime.UtcNow;
             var aiScores = await Task.Run(() => recommendations
@@ -660,8 +596,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
-            // Half an analysis is worse than none: the rows that did make it would look like the whole
-            // picture, and the duplicate groups behind them would be incomplete.
+            // Discard a partial analysis: it would look complete but is not.
             ClearRows();
             TotalFilesScanned = 0;
             TotalScannedSizeDisplay = "-";
@@ -680,10 +615,7 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// Deletes everything in the selected folder the network is sure enough about, without asking per file.
-    /// The most destructive thing in the program, so the confirmation says plainly what it is about to do.
-    /// </summary>
+    // Deletes everything the network is sure enough about in the selected folder, after one confirmation.
     private bool CanStartAiCleanup() =>
         !IsBusy && !IsCleanupRunning && !_scans.IsScanning &&
         !string.IsNullOrWhiteSpace(SelectedFolderPath);
@@ -709,10 +641,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void CancelAiCleanupConfirmation() => ShowAiCleanupConfirmation = false;
 
-    /// <summary>
-    /// Runs the cleanup in the background: scanning a drive and scoring every file on it takes minutes, and
-    /// the window has to stay usable throughout — including the button that stops it.
-    /// </summary>
+    // Runs AI cleanup in the background, so the window and its Stop button stay usable.
     [RelayCommand]
     private async Task ConfirmAiCleanupAsync()
     {
@@ -757,8 +686,7 @@ public partial class MainViewModel : ViewModelBase
 
                 var result = runner.Run(folder, policy, progress, cancellation.Token);
 
-                // Kept out of the Recycle Bin measurement: these deletions followed the model's own
-                // recommendation, and counting them would let it mark its own homework.
+                // Log these deletions, so the model is not scored against its own recommendations.
                 if (result.DeletedCount > 0)
                     new AppDeletionLog(dataDirectory).Append(result.DeletedPaths, DateTime.UtcNow);
 

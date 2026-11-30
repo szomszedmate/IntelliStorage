@@ -1,15 +1,11 @@
 namespace IntelliStorage.Core.IO;
 
-/// <summary>
-/// Makes throw-away copies of files so they can be opened in another program without that program
-/// ever touching the original (opening a file changes its last-access time).
-/// The original is read with <see cref="AccessTimeSafeReader"/>, so its dates stay as they were.
-/// </summary>
+// Makes temporary copies, so files can be opened without touching the originals.
 public sealed class PreviewCopier(string previewDirectory)
 {
     public string PreviewDirectory { get; } = previewDirectory;
 
-    /// <summary>Copies the file and returns the path of the copy (same file name, in its own sub-folder).</summary>
+    // Copies the file and returns the path of the copy (same file name, in its own sub-folder).
     public string CreateCopy(string sourcePath)
     {
         var sourceInfo = new FileInfo(sourcePath);
@@ -25,15 +21,14 @@ public sealed class PreviewCopier(string previewDirectory)
             source.Stream.CopyTo(target);
         }
 
-        // Keep the "downloaded from the internet" mark: without it, a downloaded Office document
-        // would open in full edit mode instead of Protected View.
+        // Keep the Mark of the Web, so downloaded documents still open in Protected View.
         CopyZoneIdentifier(sourcePath, copyPath);
 
         File.SetLastWriteTimeUtc(copyPath, writeTimeUtc);
         return copyPath;
     }
 
-    /// <summary>Best-effort removal of all previews. Copies still open in a viewer are left for next time.</summary>
+    // Best-effort removal of all previews. Copies still open in a viewer are left for next time.
     public void CleanUp()
     {
         if (!Directory.Exists(PreviewDirectory))

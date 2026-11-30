@@ -11,11 +11,7 @@ public sealed record ModelMetadata(
 
 public sealed record TrainedModel(NeuralNetwork Network, ModelMetadata Metadata);
 
-/// <summary>
-/// Saves and loads a trained model as readable JSON (the network is tiny, so no binary format is needed).
-/// The feature names are stored too: a model trained on a different feature set is refused instead of
-/// silently producing nonsense after the features change.
-/// </summary>
+// Saves and loads a trained model as JSON, refusing one built on other features.
 public static class ModelStore
 {
     private const int FormatVersion = 1;
@@ -41,8 +37,7 @@ public static class ModelStore
         File.Move(temporary, path, overwrite: true);
     }
 
-    /// <summary>Returns null (with the reason in <paramref name="problem"/>) if there is no usable model.</summary>
-    /// <param name="expectedFeatureNames">The feature set the caller is going to feed it, normally an <see cref="IFeatureSpace"/>'s.</param>
+    // Loads a model, or returns null with the reason if it is missing or unusable.
     public static TrainedModel? TryLoad(string path, IReadOnlyList<string> expectedFeatureNames, out string? problem)
     {
         problem = null;

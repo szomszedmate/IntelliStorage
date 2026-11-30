@@ -8,8 +8,7 @@ public class CleanupPolicyTests
     [Fact]
     public void ZeroDeletesNothingWhateverTheScoreIs()
     {
-        // An off switch that cannot be misread: at the bottom of the dial, a score of 1.0 is still not
-        // permission to delete.
+        // At zero, even a score of 1.0 deletes nothing.
         var policy = new CleanupPolicy(0);
 
         Assert.True(policy.DeletesNothing);
@@ -21,8 +20,7 @@ public class CleanupPolicyTests
     [Fact]
     public void TheTopOfTheDialIsTheNetworksOwnThresholdAndNoLooser()
     {
-        // The most aggressive setting still means "the network leans towards deleting", not "delete
-        // anything it has an opinion about".
+        // The top setting is the network's own threshold, not any score at all.
         var policy = new CleanupPolicy(100);
 
         Assert.Equal(DeletionPredictor.Threshold, policy.MinimumConfidence, precision: 10);

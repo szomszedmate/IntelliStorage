@@ -7,15 +7,15 @@ public sealed record ModelTrainingResult(
     TrainingReport? Report,
     CrossValidationResult? Validation)
 {
-    /// <summary>The network has to be clearly better than always answering the more common label to be worth trusting.</summary>
+    // The network has to be clearly better than always answering the more common label to be worth trusting.
     public bool BeatsBaseline =>
         Validation is not null && Validation.Accuracy >= Validation.MajorityBaselineAccuracy + 0.05;
 }
 
-/// <summary>Trains on everything the user has labeled, estimates how good the result is, and saves it.</summary>
+// Trains on everything the user has labeled, estimates how good the result is, and saves it.
 public static class ModelTrainer
 {
-    /// <param name="featureSpace">Defaults to <see cref="FeatureSpaces.Default"/>.</param>
+    // featureSpace: Defaults to FeatureSpaces.Default.
     public static ModelTrainingResult TrainAndSave(
         IReadOnlyList<TrainingExample> examples,
         string modelPath,
@@ -29,8 +29,7 @@ public static class ModelTrainer
         if (!readiness.IsReady)
             return new ModelTrainingResult(false, readiness.Message, null, null, null);
 
-        // The honest estimate comes from networks that never saw the examples they are tested on — inputs
-        // included, which is why the fold does its own fitting rather than reusing the map built below.
+        // Cross-validation fits its own features per fold, so the estimate stays honest.
         var validation = CrossValidator.Evaluate(examples, options: options, featureSpace: featureSpace);
 
         // The model that ships gets every label, since there is nothing left to hold out for it.

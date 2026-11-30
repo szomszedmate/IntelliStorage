@@ -4,16 +4,7 @@ using IntelliStorage.Core.Recommendations;
 
 namespace IntelliStorage.App.ViewModels;
 
-/// <param name="action">The rule-based recommendation. This is what marking and deleting act on.</param>
-/// <param name="aiScore">The trained network's P(delete), or null when there is no usable model yet.</param>
-/// <param name="protectedReason">
-/// Why this file may not be deleted, or null when it may. Protected files are still analyzed and listed —
-/// a 4 GB installer under Program Files is worth knowing about — only the mark is withheld.
-/// </param>
-/// <remarks>
-/// A class rather than a record because the mark is mutable state the grid binds to, and a record cannot
-/// derive from <see cref="ObservableObject"/>.
-/// </remarks>
+// One row of the results grid: a file, its recommendation and the network's score.
 public sealed class RecommendationRow(
     string path,
     long sizeBytes,
@@ -48,25 +39,19 @@ public sealed class RecommendationRow(
 
     public string? ProtectedReason { get; } = protectedReason;
 
-    /// <summary>The bare file name, which is what the search box filters on.</summary>
+    // The bare file name, which is what the search box filters on.
     public string FileName { get; } = System.IO.Path.GetFileName(path);
 
     public bool CanBeMarked => ProtectedReason is null;
 
-    /// <summary>
-    /// Whether the user has picked this file out for deletion.
-    ///
-    /// The setter coerces rather than trusting its caller: a protected file cannot be marked through the
-    /// checkbox, through "Select items", or through anything added later, so the delete path only has to
-    /// deal with files that were allowed to be marked in the first place.
-    /// </summary>
+    // Whether the file is marked for deletion; protected files can never be marked.
     public bool IsMarked
     {
         get => _isMarked;
         set => SetProperty(ref _isMarked, value && CanBeMarked);
     }
 
-    /// <summary>What the checkbox's tooltip says; for a protected file, why it is disabled.</summary>
+    // What the checkbox's tooltip says; for a protected file, why it is disabled.
     public string MarkTooltip => ProtectedReason is null
         ? "Tick to pick this file out for deletion."
         : $"Protected: {ProtectedReason}. IntelliStorage never deletes from here.";

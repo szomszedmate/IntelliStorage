@@ -2,14 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace IntelliStorage.App;
 
-/// <summary>
-/// Borrows the console the app was started from.
-///
-/// The project is a <c>WinExe</c>, which is what keeps a console window from flashing up behind the UI —
-/// but it also means the process starts with no standard output at all, so anything written by the
-/// command-line paths would vanish. Attaching to the parent's console puts it back. Started from Explorer
-/// there is no parent console, and the call simply fails, which is correct: there is nowhere to write.
-/// </summary>
+// Attaches to the console the app was started from, for command-line output.
 public static class ConsoleOutput
 {
     private const uint AttachParentProcess = 0xFFFFFFFF;

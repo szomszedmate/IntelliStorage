@@ -1,30 +1,12 @@
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>
-/// The per-file features of <see cref="FileFeatureSpace"/> plus what the user's earlier answers say about
-/// the file's neighbourhood: how many files in the same folder were already judged and what share of those
-/// were kept, and the same for the parent folder's whole subtree.
-///
-/// This is what lets "I have said keep twenty times in this folder" carry over to the twenty-first file,
-/// which no per-file feature can express — <see cref="FeatureExtractor"/> only ever sees the path as a depth.
-///
-/// Three things keep the feature honest:
-/// <list type="bullet">
-/// <item>A file's own answer is removed from its own folder statistics (see <c>Tally.Without</c>), otherwise
-/// the feature would simply restate the label it is supposed to predict.</item>
-/// <item>The rate is shrunk towards the global keep rate in proportion to how few labels back it
-/// (<see cref="PriorStrength"/>), so one answer in a folder barely moves it.</item>
-/// <item>With no labels at all the count is 0 and the rate collapses to that same global prior — exactly
-/// the values a freshly scanned folder produces, so training and real use agree.</item>
-/// </list>
-/// The count is a feature of its own precisely so the network can learn how far to trust the rate.
-/// </summary>
+// Per-file features plus the keep rates of the file's folder and parent subtree.
 public sealed class FolderFeatureSpace : IFeatureSpace
 {
-    /// <summary>How many labels a folder needs before its keep rate outweighs the global one.</summary>
+    // How many labels a folder needs before its keep rate outweighs the global one.
     public const double PriorStrength = 5;
 
-    /// <summary>The label count is log-scaled and saturates here: beyond ~63 answers a folder is simply "well known".</summary>
+    // The label count is log-scaled and saturates here: beyond ~63 answers a folder is simply "well known".
     private const double MaxLog2Count = 6;
 
     public static IReadOnlyList<string> ExtraFeatureNames { get; } = new[]
@@ -41,12 +23,12 @@ public sealed class FolderFeatureSpace : IFeatureSpace
     public IFeatureMap Fit(IReadOnlyList<TrainingExample> trainingExamples) =>
         new Map(FeatureNames, trainingExamples);
 
-    /// <param name="Keeps">How many of the counted answers were "keep".</param>
+    // Keeps: How many of the counted answers were "keep".
     private readonly record struct Tally(int Count, int Keeps)
     {
         public Tally Plus(bool keep) => new(Count + 1, Keeps + (keep ? 1 : 0));
 
-        /// <summary>The tally as it would look without one known answer, used to leave a file out of its own statistics.</summary>
+        // The tally as it would look without one known answer, used to leave a file out of its own statistics.
         public Tally Without(bool keep) => new(Math.Max(Count - 1, 0), Math.Max(Keeps - (keep ? 1 : 0), 0));
     }
 
@@ -95,8 +77,7 @@ public sealed class FolderFeatureSpace : IFeatureSpace
 
             var folderTally = _folders.GetValueOrDefault(folder);
 
-            // The parent's subtree also covers this folder, which is the point: it generalises to a sibling
-            // folder that has no answers of its own yet. At the top of a drive there is no parent to climb to.
+            // Use the parent's subtree, so sibling folders without answers still get a rate.
             var treeTally = parent.Length == 0
                 ? _subtrees.GetValueOrDefault(folder)
                 : _subtrees.GetValueOrDefault(parent);
@@ -124,7 +105,7 @@ public sealed class FolderFeatureSpace : IFeatureSpace
             Math.Min(Math.Log2(count + 1) / MaxLog2Count, 1);
     }
 
-    /// <summary>The containing folder, or an empty string when the path has no parent (a drive root).</summary>
+    // The containing folder, or an empty string when the path has no parent (a drive root).
     private static string FolderOf(string path)
     {
         if (string.IsNullOrEmpty(path))

@@ -49,10 +49,7 @@ public class ProtectedPathsTests
     [Fact]
     public void AFolderInTheSystemDriveRootIsStillWorthWalkingInto()
     {
-        // The drive-root rule is about the files sitting in the root — pagefile.sys and the boot files.
-        // From the path alone a folder in the root looks the same, so asking the deletion question about
-        // C:\Users answers "the root of the system drive". Pruning a scan with that would throw away every
-        // top-level folder of the system drive, which is most of the disk.
+        // The drive-root rule covers the files in the root, not the folders there.
         var paths = Paths(systemDriveRoot: @"C:\");
 
         Assert.False(paths.Allows(@"C:\pagefile.sys"));
@@ -85,8 +82,7 @@ public class ProtectedPathsTests
     [Fact]
     public void ForThisMachine_ProtectsTheAppsOwnDataDirectory()
     {
-        // The training answers and the model look exactly like what the rules recommend deleting: large,
-        // stale, and never opened by anything the user would notice.
+        // The app's own data looks deletable to the rules, so it must be protected.
         var dataDirectory = Path.Combine(Path.GetTempPath(), "intellistorage-data");
         var paths = ProtectedPaths.ForThisMachine(dataDirectory);
 
@@ -110,8 +106,7 @@ public class ProtectedPathsTests
     [InlineData(@"C:\Users\Someone\AppData\Local\Vendor\settings.ini")]
     public void ASettingsOrSaveFileIsProtectedHoweverOldItIs(string path)
     {
-        // These are exactly what the stale-file rule picks out: untouched for months, and the only copy
-        // of something the user would miss immediately.
+        // Program settings are exactly what the stale-file rule would pick out.
         Assert.NotNull(WithAppData().ReasonFor(path));
     }
 
@@ -122,8 +117,7 @@ public class ProtectedPathsTests
     [InlineData(@"C:\Users\Someone\AppData\Roaming\Vendor\GPUCache\data_1")]
     public void ACacheFolderInsideThoseIsStillDeletable(string path)
     {
-        // Without this exemption the tool would protect the browser caches, which are the biggest easy win
-        // on a typical disk, and be left with nothing much to recommend.
+        // Browser caches must stay deletable: they are the biggest easy win.
         Assert.Null(WithAppData().ReasonFor(path));
     }
 
@@ -136,7 +130,7 @@ public class ProtectedPathsTests
 
     // ----- installations found anywhere on the machine -----
 
-    /// <summary>Stands in for the on-disk probe: every path under the given directories is an installation.</summary>
+    // Stands in for the on-disk probe: every path under the given directories is an installation.
     private sealed class FakeProgramDirectories : IProgramDirectoryProbe
     {
         private readonly string[] _directories;
@@ -177,8 +171,7 @@ public class ProtectedPathsTests
     [Fact]
     public void ForThisMachine_ReportsItsOwnDataDirectoryAsItsOwn()
     {
-        // The app's data directory normally sits under AppData, which is protected as well. The more
-        // specific reason is the useful one, so it has to win.
+        // The data directory usually sits under AppData, which is also protected.
         var dataDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "IntelliStorage");

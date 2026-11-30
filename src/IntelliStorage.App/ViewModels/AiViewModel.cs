@@ -21,7 +21,7 @@ public partial class AiViewModel : ViewModelBase
     private readonly FileSystemScanner _scanner = new();
     private readonly AnalysisEngine _analysisEngine = new();
 
-    /// <summary>Cancels the training scan in progress, if there is one.</summary>
+    // Cancels the training scan in progress, if there is one.
     private CancellationTokenSource? _scanCancellation;
 
     private TrainingSession? _session;
@@ -82,22 +82,16 @@ public partial class AiViewModel : ViewModelBase
     [NotifyCanExecuteChangedFor(nameof(StartTrainingCommand))]
     private bool _isPreparing;
 
-    /// <summary>True while the training scan is running, which is the only time stopping it means anything.</summary>
+    // True while the training scan is running, which is the only time stopping it means anything.
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelScanCommand))]
     private bool _isScanRunning;
 
-    /// <summary>
-    /// How many files the training scan collects before it stops.
-    ///
-    /// Training does not need the whole tree — nobody is going to label more than a few hundred cards — and
-    /// walking a whole drive costs minutes before the first card appears. So the scan takes a random walk
-    /// and stops at this many files. The analysis tab is unaffected: there you do want everything.
-    /// </summary>
+    // How many files the training scan collects before it stops.
     [ObservableProperty]
     private decimal _trainingSampleSize = 3000;
 
-    /// <summary>What the last training scan actually looked at. Its own line, because the card prompt owns the status text.</summary>
+    // What the last training scan actually looked at. Its own line, because the card prompt owns the status text.
     [ObservableProperty]
     private string _samplingSummary = string.Empty;
 
@@ -133,17 +127,13 @@ public partial class AiViewModel : ViewModelBase
 
     public bool HasCard => CurrentCard is not null;
 
-    /// <summary>True once a usable model is loaded, so the analysis can show its opinion.</summary>
+    // True once a usable model is loaded, so the analysis can show its opinion.
     public bool HasModel => _predictor is not null;
 
-    /// <summary>
-    /// The current model's P(delete) for a file, or null while there is no usable model. Safe to call from a
-    /// background thread: it only reads the predictor reference, which is replaced wholesale, never mutated.
-    /// </summary>
+    // The current model's P(delete) for a file, or null without a usable model.
     public double? Predict(FileFacts facts, DateTime referenceUtc) => _predictor?.Predict(facts, referenceUtc);
 
-    // No disk access here: the XAML previewer and tests can create this without side effects.
-    // Call Initialize() once the app is really starting.
+    // No disk access here, so the previewer and tests can create it safely.
     public AiViewModel(IFolderPickerService folderPicker, ScanCoordinator? scans = null)
     {
         _folderPicker = folderPicker;
@@ -168,9 +158,7 @@ public partial class AiViewModel : ViewModelBase
         // Previews left behind by a previous run (e.g. a crash) are not needed any more.
         new PreviewCopier(PreviewDirectory).CleanUp();
 
-        // Polling rather than a FileSystemWatcher: the bin lives on every drive, is hidden and system-owned,
-        // and a bulk delete would overflow a watcher's buffer and silently drop events. The folder is small,
-        // so a pass costs nothing — and the same code picks up whatever was deleted while the app was closed.
+        // Polling instead of FileSystemWatcher: the bin is hidden and per drive, and bulk deletes overflow a watcher.
         _recycleBinTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(30) };
         _recycleBinTimer.Tick += async (_, _) => await CheckRecycleBinAsync();
         _recycleBinTimer.Start();
@@ -178,15 +166,7 @@ public partial class AiViewModel : ViewModelBase
         _ = CheckRecycleBinAsync();
     }
 
-    /// <summary>
-    /// Compares what the user has deleted themselves against what the model had predicted beforehand.
-    ///
-    /// Only files already seen by a scan can be judged, because a recycled file's access and write times are
-    /// gone, and only predictions recorded before the deletion count (see <see cref="DeletionMatcher"/>).
-    /// Deletions the app carried out itself are excluded (see <see cref="AppDeletionLog"/>) — they followed
-    /// the model's own recommendation, so counting them would measure the model against itself.
-    /// This measures one direction only: the bin shows deletions, never a decision to keep.
-    /// </summary>
+    // Compares the user's own deletions with what the model predicted before them.
     private async Task CheckRecycleBinAsync()
     {
         if (!WatchRecycleBin || !IsStorageWritable || _isCheckingRecycleBin)
@@ -259,10 +239,7 @@ public partial class AiViewModel : ViewModelBase
             UpdateDeletionWatch(new DeletionAccuracy(0, 0));
     }
 
-    /// <summary>
-    /// Stores what was known about each scanned file and what the model said about it, so a later deletion
-    /// can be checked against a guess that provably came first. Never throws: a failing log must not break a scan.
-    /// </summary>
+    // Saves each scanned file's facts and prediction, so later deletions can be scored fairly.
     public async Task RecordSnapshotsAsync(IReadOnlyList<ScanSnapshot> snapshots)
     {
         if (!IsStorageWritable)
@@ -306,10 +283,7 @@ public partial class AiViewModel : ViewModelBase
         RefreshStorage();
     }
 
-    /// <summary>
-    /// Remembers how the files' access times changed since the previous scan (see <see cref="AccessHistoryStore"/>).
-    /// Called after every scan; never throws, because a failing history log must not break a scan.
-    /// </summary>
+    // Records how access times changed since the previous scan; never throws.
     public async Task RecordScanAsync(IReadOnlyList<FileEntry> entries)
     {
         if (!IsStorageWritable)
@@ -357,9 +331,7 @@ public partial class AiViewModel : ViewModelBase
             return;
         }
 
-        // The locations deletion is refused for. A card asking about C:\Windows\System32\kernel32.dll or
-        // C:\pagefile.sys is a question the app would never act on whatever the answer, so it is not worth
-        // anyone's click — and the label would teach the network about files it can never touch.
+        // Protected locations are left out: their files could never be deleted anyway.
         var protectedPaths = ProtectedPaths.ForThisMachine(AppContext.BaseDirectory, DataDirectory);
 
         if (protectedPaths.ReasonFor(TrainingFolderPath) is { } protectedReason)
@@ -398,8 +370,7 @@ public partial class AiViewModel : ViewModelBase
                 .Select(e => e.Facts.Path)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            // The guess is made when a card appears, before the user answers. The delegate looks at the
-            // current model each time, so retraining while a session runs takes effect on the next card.
+            // The guess is made when a card appears, before the user answers.
             SamplingSummary = entries.Count >= sampleSize
                 ? $"Sampled {entries.Count} files from the folder — a random walk, stopped at the limit, so a new scan sees different files. System and program locations were left out."
                 : $"Scanned the whole folder: {entries.Count} files, system and program locations left out.";
@@ -499,8 +470,7 @@ public partial class AiViewModel : ViewModelBase
             return;
         }
 
-        // The folder statistics follow the newest answer right away, so judging twenty files in one folder
-        // already shifts the guess on the twenty-first. The weights only change on the next training.
+        // Refit the folder statistics right away; the weights only change on the next training.
         _examples = _examples.Append(saved).ToList();
         _predictor = _predictor?.WithFeatures(FeatureSpaces.Default.Fit(_examples));
 

@@ -1,13 +1,9 @@
 namespace IntelliStorage.Core.Learning;
 
-/// <summary>The weights of a network as plain arrays, used for saving and loading.</summary>
+// The weights of a network as plain arrays, used for saving and loading.
 public sealed record NetworkSnapshot(int[] LayerSizes, double[][] Weights, double[][] Biases);
 
-/// <summary>
-/// A small fully connected network: input -> hidden layers (ReLU) -> one sigmoid output = P(delete).
-/// Written by hand on purpose: no native dependencies, deterministic for a given seed, easy to test.
-/// Weights of layer l are stored row-major: weights[l][out * inSize + in].
-/// </summary>
+// A small fully connected network: ReLU hidden layers and one sigmoid output, P(delete).
 public sealed class NeuralNetwork
 {
     private readonly int[] _sizes;
@@ -52,7 +48,7 @@ public sealed class NeuralNetwork
 
     internal double[][] Biases { get; }
 
-    /// <summary>P(the user would delete this file), between 0 and 1.</summary>
+    // P(the user would delete this file), between 0 and 1.
     public double Predict(IReadOnlyList<double> input)
     {
         var activations = Forward(input.ToArray());
@@ -66,7 +62,7 @@ public sealed class NeuralNetwork
         Weights.Select(w => w.ToArray()).ToArray(),
         Biases.Select(b => b.ToArray()).ToArray());
 
-    /// <exception cref="InvalidDataException">The snapshot is inconsistent (wrong sizes or non-finite numbers).</exception>
+    // Throws InvalidDataException when: the snapshot is inconsistent (wrong sizes or non-finite numbers).
     public static NeuralNetwork FromSnapshot(NetworkSnapshot snapshot)
     {
         var sizes = snapshot.LayerSizes;
@@ -93,7 +89,7 @@ public sealed class NeuralNetwork
             snapshot.Biases.Select(b => b.ToArray()).ToArray());
     }
 
-    /// <summary>Returns the activations of every layer (index 0 is the input itself).</summary>
+    // Returns the activations of every layer (index 0 is the input itself).
     internal double[][] Forward(double[] input)
     {
         if (input.Length != InputSize)
